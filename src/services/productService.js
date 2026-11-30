@@ -18,6 +18,14 @@ import { CATALOG_CATEGORIES } from '../data/catalog'
 
 export const PAGE_SIZE = 12
 
+// API mengirim `image` berupa kunci aset (mis. "best-seller/001.jpg"); ubah ke URL aset Vite.
+const imageFiles = import.meta.glob('../assets/{best-seller,our-katalog}/*.{jpg,jpeg,png,webp}', {
+  eager: true,
+  import: 'default',
+})
+const resolveImage = (key) =>
+  !key ? null : /^https?:\/\//.test(key) ? key : imageFiles[`../assets/${key}`] ?? null
+
 export const EMPTY_QUERY = {
   search: '',
   category: 'all',
@@ -103,7 +111,11 @@ async function getApiProducts(query) {
   })
   try {
     const { data } = await api.get('/products', { params })
-    return data.data
+    const result = data.data
+    return {
+      ...result,
+      items: result.items.map((item) => ({ ...item, image: resolveImage(item.image) })),
+    }
   } catch (error) {
     throw toApiError(error)
   }
