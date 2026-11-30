@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import ProductCard from '../ui/ProductCard'
 import { CATALOG_CATEGORIES, catalogProducts } from '../../data/catalog'
 
-const INITIAL_COUNT = 6
+const COUNT = 6
 
 const COPY = {
   title: 'Our Catalog',
@@ -10,24 +11,19 @@ const COPY = {
   filterLabel: 'Filter products by category',
   empty: 'No products in this category yet.',
   showAll: 'All Catalog',
-  showLess: 'Show Less',
 }
 
 export default function OurCatalog() {
   const [category, setCategory] = useState('all')
-  const [showAll, setShowAll] = useState(false)
 
   const filtered =
     category === 'all'
       ? catalogProducts
       : catalogProducts.filter((product) => product.category === category)
-  const visible = showAll ? filtered : filtered.slice(0, INITIAL_COUNT)
-  const hasMore = filtered.length > INITIAL_COUNT
-
-  const handleCategory = (key) => {
-    setCategory(key)
-    setShowAll(false)
-  }
+  const visible = filtered.slice(0, COUNT)
+  const handleCategory = (key) => setCategory(key)
+  const catalogLink =
+    category === 'all' ? '/catalog' : `/catalog?category=${category}`
 
   return (
     <section
@@ -44,7 +40,6 @@ export default function OurCatalog() {
           </p>
         </div>
 
-        {/* Filter kategori */}
         <div
           className="mt-6 flex flex-wrap justify-center gap-2 sm:gap-3"
           role="group"
@@ -84,17 +79,14 @@ export default function OurCatalog() {
           </p>
         )}
 
-        {hasMore && (
-          <div className="mt-8 flex justify-center">
-            <button
-              type="button"
-              onClick={() => setShowAll((prev) => !prev)}
-              className="inline-flex h-12 items-center rounded-xl bg-brand-gradient px-10 text-base font-bold text-white transition hover:brightness-95"
-            >
-              {showAll ? COPY.showLess : COPY.showAll}
-            </button>
-          </div>
-        )}
+        <div className="mt-8 flex justify-center">
+          <Link
+            to={catalogLink}
+            className="inline-flex h-12 items-center rounded-xl bg-brand-gradient px-10 text-base font-bold text-white transition hover:brightness-95"
+          >
+            {COPY.showAll}
+          </Link>
+        </div>
       </div>
     </section>
   )

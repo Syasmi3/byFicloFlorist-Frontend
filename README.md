@@ -55,10 +55,10 @@ Saat ini pemesanan masih dilakukan manual lewat chat WhatsApp dan Instagram, seh
 
 > Centang diperbarui seiring progres. Fitur yang belum selesai tidak ditampilkan di versi live.
 
-- [ ] Setup project dan struktur folder
-- [ ] Landing page
-- [ ] Katalog dan detail produk
-- [ ] Autentikasi (sign up, sign in, reset password)
+- [x] Setup project dan struktur folder
+- [x] Landing page
+- [x] Katalog (daftar, filter, pencarian, sorting, pagination) — detail produk menyusul
+- [ ] Autentikasi (antarmuka selesai; menunggu backend)
 - [ ] Form pemesanan dan pembayaran
 - [ ] Pesanan Saya, notifikasi, dan struk
 - [ ] Dashboard admin
