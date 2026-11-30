@@ -1,19 +1,23 @@
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
+import { useAuth } from '../../context/AuthContext'
 
 const COPY = {
   navLabel: 'Main navigation',
   openMenu: 'Open menu',
   closeMenu: 'Close menu',
   orderNow: 'Order Now!',
+  signIn: 'Sign In',
+  signOut: 'Sign Out',
 }
 
 const NAV_LINKS = [
-  { label: 'Home', href: '#home' },
-  { label: 'Our Catalog', href: '#catalog' },
-  { label: 'How To Order', href: '#how-to-order' },
-  { label: 'Create Your Bouquet', href: '#create-bouquet' },
-  { label: 'Contact Us', href: '#contact' },
+  { label: 'Home', href: '/#home' },
+  { label: 'Our Catalog', href: '/#catalog' },
+  { label: 'How To Order', href: '/#how-to-order' },
+  { label: 'Create Your Bouquet', href: '/#create-bouquet' },
+  { label: 'Contact Us', href: '/#contact' },
 ]
 
 function GlobeIcon() {
@@ -96,8 +100,16 @@ function LanguageToggle({ className = '', showName = false }) {
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
+  const { user, isAuthenticated, logout } = useAuth()
+  const navigate = useNavigate()
 
   const closeMenu = () => setIsOpen(false)
+
+  const handleSignOut = () => {
+    closeMenu()
+    logout()
+    navigate('/')
+  }
 
   return (
     <header className="sticky top-0 z-50 bg-ivory shadow-sm">
@@ -105,23 +117,23 @@ export default function Navbar() {
         className="mx-auto flex h-24 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
         aria-label={COPY.navLabel}
       >
-        <a href="#home" onClick={closeMenu} className="shrink-0">
+        <Link to="/#home" onClick={closeMenu} className="shrink-0">
           <img
             src={logo}
             alt="by.ficlo Bouquet & Dekorasi"
             className="h-14 w-auto sm:h-[72px] lg:h-[80px]"
           />
-        </a>
+        </Link>
 
         <ul className="hidden items-center gap-8 xl:flex">
           {NAV_LINKS.map((link) => (
             <li key={link.href}>
-              <a
-                href={link.href}
+              <Link
+                to={link.href}
                 className="text-base font-bold text-spring-green transition-colors hover:text-brand-green"
               >
                 {link.label}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
@@ -129,13 +141,39 @@ export default function Navbar() {
         <div className="flex items-center gap-3">
           <LanguageToggle className="hidden xl:flex" />
 
-          <a
-            href="#catalog"
+          {isAuthenticated ? (
+            <div className="hidden items-center gap-3 sm:flex">
+              <span
+                translate="no"
+                className="max-w-[160px] truncate text-sm font-semibold text-brand-green"
+                title={user?.email}
+              >
+                {user?.email}
+              </span>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="text-sm font-bold text-spring-green transition-colors hover:text-brand-green"
+              >
+                {COPY.signOut}
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/signin"
+              className="hidden text-base font-bold text-spring-green transition-colors hover:text-brand-green sm:inline"
+            >
+              {COPY.signIn}
+            </Link>
+          )}
+
+          <Link
+            to="/catalog"
             onClick={closeMenu}
             className="inline-flex h-10 items-center rounded-xl bg-brand-gradient px-5 text-sm font-bold text-white transition hover:brightness-95 sm:text-base"
           >
             {COPY.orderNow}
-          </a>
+          </Link>
 
           <button
             type="button"
@@ -165,15 +203,34 @@ export default function Navbar() {
         >
           {NAV_LINKS.map((link) => (
             <li key={link.href}>
-              <a
-                href={link.href}
+              <Link
+                to={link.href}
                 onClick={closeMenu}
                 className="block py-3 text-base font-bold text-spring-green"
               >
                 {link.label}
-              </a>
+              </Link>
             </li>
           ))}
+          <li>
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="block w-full py-3 text-left text-base font-bold text-spring-green"
+              >
+                {COPY.signOut}
+              </button>
+            ) : (
+              <Link
+                to="/signin"
+                onClick={closeMenu}
+                className="block py-3 text-base font-bold text-spring-green"
+              >
+                {COPY.signIn}
+              </Link>
+            )}
+          </li>
           <li className="py-3">
             <LanguageToggle showName className="flex" />
           </li>

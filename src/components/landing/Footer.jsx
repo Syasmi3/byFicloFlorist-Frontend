@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import { LEGAL_DOCS } from '../../data/legal'
 
 const FOOTER_LINKS = [
   [
-    { label: 'Home', href: '#home' },
-    { label: 'Our Catalog', href: '#catalog' },
-    { label: 'Custom Bouquet', href: '#create-bouquet' },
+    { label: 'Home', href: '/#home' },
+    { label: 'Our Catalog', href: '/#catalog' },
+    { label: 'Custom Bouquet', href: '/#create-bouquet' },
   ],
   [
-    { label: 'About Us', href: '#about' },
-    { label: 'FAQs', href: '#faq' },
-    { label: 'Contact Us', href: '#contact' },
+    { label: 'About Us', href: '/#about' },
+    { label: 'FAQs', href: '/#faq' },
+    { label: 'Contact Us', href: '/#contact' },
   ],
 ]
 
@@ -111,16 +112,15 @@ export default function Footer() {
   return (
     <footer className="bg-ivory px-4 pb-6 pt-8 sm:px-6 lg:px-12">
       <div className="mx-auto max-w-[1440px]">
-        {/* Baris atas: logo + deskripsi, dan tautan */}
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-xl">
-            <a href="#home" aria-label="Kembali ke atas">
+            <Link to="/#home" aria-label="Kembali ke atas">
               <img
                 src={logo}
                 alt="by.ficlo Bouquet & Dekorasi"
                 className="h-14 w-auto sm:h-16"
               />
-            </a>
+            </Link>
             <p className="mt-3 text-sm font-medium text-raspberry sm:text-base">
               A boutique florist based in Depok, dedicated to crafting
               beautiful fresh flower bouquets, graduation arrangements, and
@@ -135,12 +135,12 @@ export default function Footer() {
                   .filter((link) => link.href)
                   .map((link) => (
                     <li key={link.label}>
-                      <a
-                        href={link.href}
+                      <Link
+                        to={link.href}
                         className="text-sm font-medium text-raspberry underline-offset-4 hover:underline sm:text-base"
                       >
                         {link.label}
-                      </a>
+                      </Link>
                     </li>
                   ))}
               </ul>
