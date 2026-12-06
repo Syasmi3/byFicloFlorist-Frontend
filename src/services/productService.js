@@ -122,3 +122,18 @@ async function getApiProducts(query) {
 }
 
 export const getProducts = USE_MOCK ? getMockProducts : getApiProducts
+
+export async function getProductById(id) {
+  if (USE_MOCK) return allProducts.find((product) => product.id === id) ?? null
+
+  try {
+    // TODO: Confirm the product-detail endpoint contract with the backend team.
+    const { data } = await api.get(`/products/${encodeURIComponent(id)}`)
+    const product = data.data?.item ?? data.data
+    return { ...product, image: resolveImage(product.image) }
+  } catch (error) {
+    const apiError = toApiError(error)
+    if (apiError.status === 404) return null
+    throw apiError
+  }
+}

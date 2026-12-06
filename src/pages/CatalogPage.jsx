@@ -4,18 +4,9 @@ import CatalogHero from '../components/catalog/CatalogHero'
 import CatalogProductCard from '../components/catalog/CatalogProductCard'
 import FilterSidebar from '../components/catalog/FilterSidebar'
 import Pagination from '../components/catalog/Pagination'
-import FlowerDecor from '../components/ui/FlowerDecor'
-import pattern2 from '../assets/pattern2.png'
-import pattern3 from '../assets/pattern3.png'
 import { CATALOG_CATEGORIES } from '../data/catalog'
 import { SORT_OPTIONS } from '../data/allProducts'
 import { EMPTY_QUERY, PAGE_SIZE, getProducts } from '../services/productService'
-
-const DECOR = [
-  { src: pattern2, top: '24%', left: '-4%', width: 320, rotate: -8, opacity: 0.25 },
-  { src: pattern3, top: '52%', right: '-4%', width: 320, rotate: 10, opacity: 0.25 },
-  { src: pattern2, top: '80%', left: '-3%', width: 300, rotate: 12, opacity: 0.25 },
-]
 
 const FILTER_KEYS = ['flowerType', 'occasion', 'color', 'recipient', 'availability']
 
@@ -115,27 +106,43 @@ export default function CatalogPage() {
   const to = Math.min(query.page * PAGE_SIZE, total)
 
   return (
-    <main className="relative overflow-hidden bg-ivory pb-12">
-      <FlowerDecor items={DECOR} />
-      <div className="relative z-10">
-        <CatalogHero />
+    <main className="bg-ivory pb-10">
+      <CatalogHero />
 
-        <div className="mx-auto mt-8 max-w-[1440px] px-4 sm:px-6 lg:mt-10 lg:px-12">
-          <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
+      <div className="mx-auto mt-4 max-w-[1188px] px-4 sm:px-6">
+        <nav aria-label="Kategori katalog" className="flex gap-2 overflow-x-auto pb-2">
+          {CATALOG_CATEGORIES.map((category) => (
+            <button
+              key={category.key}
+              type="button"
+              onClick={() => setCategory(category.key)}
+              aria-pressed={query.category === category.key}
+              className={`min-h-8 shrink-0 rounded-full border px-3 text-[11px] font-medium transition sm:min-h-9 sm:px-4 sm:text-xs ${
+                query.category === category.key
+                  ? 'border-[#4b5232] bg-[#4b5232] text-white'
+                  : 'border-[#ebe2d8] bg-white text-[#4b5232] hover:bg-[#f5f7ea]'
+              }`}
+            >
+              {category.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="mt-3 grid gap-4 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-6">
             <div>
               <button
                 type="button"
                 onClick={() => setFiltersOpen((open) => !open)}
                 aria-expanded={filtersOpen}
                 aria-controls="catalog-filters"
-                className="flex h-11 w-full items-center justify-between rounded-xl border border-spring-green/40 bg-white px-4 text-sm font-bold text-spring-green lg:hidden"
+                className="flex h-10 w-full items-center justify-between rounded-lg border border-[#ebe2d8] bg-white px-3 text-sm font-semibold text-[#4b5232] lg:hidden"
               >
                 Filter Options
                 <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
               </button>
               <div
                 id="catalog-filters"
-                className={`${filtersOpen ? 'mt-4 block' : 'hidden'} rounded-xl bg-white/70 p-4 lg:mt-0 lg:block lg:bg-transparent lg:p-0`}
+                className={`${filtersOpen ? 'mt-3 block' : 'hidden'} rounded-xl border border-[#ebe2d8] bg-white p-4 lg:mt-0 lg:block`}
               >
                 <FilterSidebar
                   query={query}
@@ -148,29 +155,23 @@ export default function CatalogPage() {
               </div>
             </div>
 
-            <section ref={resultsRef} aria-label="Products" className="scroll-mt-28">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="font-display text-base font-bold text-spring-green sm:text-lg" aria-live="polite">
-                  {status === 'ready'
-                    ? `Showing ${from}-${to} of ${total} results`
-                    : 'Loading products...'}
-                </p>
-
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <section ref={resultsRef} aria-label="Produk katalog" className="scroll-mt-28">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     type="search"
                     value={searchText}
                     onChange={(event) => setSearchText(event.target.value)}
-                    placeholder="Search bouquets..."
-                    aria-label="Search products"
-                    className="h-10 w-full rounded-full border border-neutral-300 bg-white px-4 text-sm font-medium outline-none transition focus:border-spring-green focus:ring-2 focus:ring-spring-green/30 sm:w-56"
+                    placeholder="Cari buket, bunga, atau warna..."
+                    aria-label="Cari produk"
+                    className="h-9 w-full rounded-lg border border-[#ebe2d8] bg-white px-3 text-xs outline-none transition focus:border-spring-green focus:ring-2 focus:ring-spring-green/30 sm:w-64"
                   />
-                  <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
-                    <span className="shrink-0">Sort by :</span>
+                  <label className="flex items-center gap-2 text-xs text-[#6b7355]">
+                    <span className="shrink-0">Urutkan:</span>
                     <select
                       value={query.sort}
                       onChange={(event) => setSort(event.target.value)}
-                      className="h-10 w-full rounded-full border border-neutral-300 bg-white px-3 text-sm font-semibold text-neutral-800 outline-none focus:border-spring-green sm:w-auto"
+                      className="h-9 w-full rounded-lg border border-[#ebe2d8] bg-white px-3 text-xs text-[#4b5232] outline-none focus:border-spring-green sm:w-auto"
                     >
                       {SORT_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -181,6 +182,12 @@ export default function CatalogPage() {
                   </label>
                 </div>
               </div>
+
+              <p className="mt-3 text-[11px] text-[#6b7355]" aria-live="polite">
+                {status === 'ready'
+                  ? `Menampilkan ${from}–${to} dari ${total} produk`
+                  : 'Memuat katalog...'}
+              </p>
 
               <div className="mt-5">
                 {status === 'loading' && <SkeletonGrid />}
@@ -195,7 +202,7 @@ export default function CatalogPage() {
                       onClick={() => setReloadKey((key) => key + 1)}
                       className="mt-4 inline-flex h-10 items-center rounded-xl bg-brand-gradient px-6 text-sm font-bold text-white transition hover:brightness-95"
                     >
-                      Try again
+                      Coba lagi
                     </button>
                   </div>
                 )}
@@ -203,20 +210,20 @@ export default function CatalogPage() {
                 {status === 'ready' && result.items.length === 0 && (
                   <div className="rounded-xl bg-white/80 px-5 py-10 text-center">
                     <p className="text-base font-semibold text-brand-green">
-                      No bouquets match your filters.
+                      Tidak ada bunga yang cocok dengan filter ini.
                     </p>
                     <button
                       type="button"
                       onClick={clearAll}
                       className="mt-4 text-sm font-bold text-raspberry underline-offset-4 hover:underline"
                     >
-                      Clear all filters
+                      Hapus semua filter
                     </button>
                   </div>
                 )}
 
                 {status === 'ready' && result.items.length > 0 && (
-                  <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-5">
+                  <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
                     {result.items.map((product) => (
                       <li key={product.id}>
                         <CatalogProductCard product={product} />
@@ -231,7 +238,6 @@ export default function CatalogPage() {
               )}
             </section>
           </div>
-        </div>
       </div>
     </main>
   )

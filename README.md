@@ -34,10 +34,11 @@ Saat ini pemesanan masih dilakukan manual lewat chat WhatsApp dan Instagram, seh
 ### Sisi Pelanggan
 
 - **Halaman publik:** landing page, katalog, dan detail produk (filter kategori, pencarian, dan pengurutan harga).
-- **Form pemesanan:** validasi field wajib dan cut-off pukul 14.00 WIB, ringkasan total (ongkir dan kode unik).
-- **Pembayaran transfer BCA:** instruksi pembayaran, unggah bukti bayar (JPG/PNG/PDF, maksimal 5 MB).
-- **Pesanan Saya:** timeline status pesanan, serta struk digital (PDF) setelah pembayaran terverifikasi.
-- **Notifikasi:** ikon lonceng untuk setiap perubahan status pesanan.
+- **Checkout pelanggan:** form pemesan, zona ongkir, cut-off 14.00 WIB, kode unik, batas pembayaran 24 jam, dan instruksi transfer BCA. Data pesanan saat ini tersimpan di browser.
+- **Bukti pembayaran:** pilih file JPG/PNG/PDF (maksimal 5 MB), lalu buka WhatsApp admin dengan detail pesanan untuk melampirkan dan mengirim bukti secara manual. Unggah langsung dan verifikasi admin belum terhubung backend.
+- **Pesanan Saya:** daftar dan filter status pesanan, notifikasi status dari data lokal, serta struk cetak/simpan PDF hanya setelah pembayaran berstatus terverifikasi. Sinkronisasi status menunggu backend.
+- **Backend pembayaran:** pembuatan pesanan, verifikasi transfer, kedaluwarsa otomatis/pelepasan stok, dan struk PDF setelah verifikasi belum terhubung. Nilai rekening dan ongkir pada `src/config/store.js` masih contoh.
+- **Notifikasi:** ikon lonceng menampilkan status pesanan tersimpan; pembaruan status otomatis memerlukan integrasi backend.
 - **Akun:** registrasi, login, reset password, dan halaman Akun Saya.
 - **Create Your Bouquet:** game merangkai buket sendiri dengan harga otomatis dan stok yang sinkron dengan toko.
 - **Chatbot:** FAQ cepat, cek status pesanan, dan fallback AI, dengan opsi hubungi admin lewat WhatsApp.
@@ -57,10 +58,11 @@ Saat ini pemesanan masih dilakukan manual lewat chat WhatsApp dan Instagram, seh
 
 - [x] Setup project dan struktur folder
 - [x] Landing page
-- [x] Katalog (daftar, filter, pencarian, sorting, pagination) — detail produk menyusul
+- [x] Katalog (daftar, filter, pencarian, sorting, pagination) dan detail produk
+- [x] Keranjang pelanggan (ubah jumlah, hapus, subtotal, persistensi browser)
+- [x] Alur checkout frontend (integrasi backend pembayaran dan admin menunggu)
 - [ ] Autentikasi (antarmuka selesai; menunggu backend)
-- [ ] Form pemesanan dan pembayaran
-- [ ] Pesanan Saya, notifikasi, dan struk
+- [x] Pesanan Saya, notifikasi status, dan cetak struk (frontend; menunggu sinkronisasi backend)
 - [ ] Dashboard admin
 - [ ] Game Create Your Bouquet
 - [ ] Chatbot dan Tanya Rekomendasi

@@ -18,6 +18,10 @@
   background-image: linear-gradient(to right, #626B45, #A5B565, #E8A5AF, #F8E3E6);
 }
 
+@utility font-figma-display {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -50,4 +54,31 @@ body {
 }
 body {
   top: 0 !important;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .receipt-print,
+  .receipt-print * {
+    visibility: visible !important;
+  }
+
+  .receipt-print {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .print-hidden {
+    display: none !important;
+  }
 }

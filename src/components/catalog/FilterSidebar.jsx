@@ -43,29 +43,36 @@ function OptionRow({ type, name, label, count, checked, onChange }) {
 
 export default function FilterSidebar({ query, facets, onToggle, onCategory, onClear, hasActive }) {
   const categories = CATALOG_CATEGORIES.filter((item) => item.key !== 'all')
+  const groupTitle = {
+    flowerType: 'Jenis Bunga',
+    occasion: 'Acara',
+    color: 'Warna',
+    recipient: 'Penerima',
+    availability: 'Ketersediaan',
+  }
 
   return (
-    <aside aria-label="Filter options">
-      <div className="flex items-end justify-between border-b border-neutral-300 pb-2">
-        <h2 className="font-display text-base font-bold text-spring-green">Filter Options</h2>
+    <aside aria-label="Filter produk">
+      <div className="flex items-end justify-between border-b border-[#ebe2d8] pb-2">
+        <h2 className="font-display text-sm font-bold italic text-[#4b5232]">Filter</h2>
         {hasActive && (
           <button
             type="button"
             onClick={onClear}
-            className="text-xs font-bold text-raspberry underline-offset-4 hover:underline"
+            className="text-[10px] font-medium text-raspberry underline-offset-4 hover:underline"
           >
-            Clear all
+            Reset
           </button>
         )}
       </div>
 
-      <fieldset className="mt-4">
-        <legend className="text-xs font-bold text-raspberry">By Category</legend>
+      <fieldset className="mt-3">
+        <legend className="font-display text-xs font-bold italic text-[#4b5232]">Kategori</legend>
         <ul className="mt-2">
           <OptionRow
             type="radio"
             name="category"
-            label="All"
+            label="Semua"
             count={Object.values(facets.category ?? {}).reduce((a, b) => a + b, 0)}
             checked={query.category === 'all'}
             onChange={() => onCategory('all')}
@@ -75,7 +82,7 @@ export default function FilterSidebar({ query, facets, onToggle, onCategory, onC
               key={item.key}
               type="radio"
               name="category"
-              label={item.label}
+              label={item.label === 'Vase Arrangement' ? 'Rangkaian Vas' : item.label}
               count={facets.category?.[item.key]}
               checked={query.category === item.key}
               onChange={() => onCategory(item.key)}
@@ -85,15 +92,34 @@ export default function FilterSidebar({ query, facets, onToggle, onCategory, onC
       </fieldset>
 
       {FILTER_GROUPS.map((group) => (
-        <fieldset key={group.key} className="mt-5">
-          <legend className="text-xs font-bold text-raspberry">{group.title}</legend>
+        <fieldset key={group.key} className="mt-3 border-t border-[#ebe2d8] pt-3">
+          <legend className="font-display text-xs font-bold italic text-[#4b5232]">
+            {groupTitle[group.key] ?? group.title}
+          </legend>
           <ul className="mt-2">
             {group.options.map((option) => (
               <OptionRow
                 key={option.value}
                 type="checkbox"
                 name={`${group.key}-${option.value}`}
-                label={option.label}
+                label={option.label
+                  .replace('Roses', 'Mawar')
+                  .replace('Tulips', 'Tulip')
+                  .replace('Lilies', 'Lili')
+                  .replace('Orchids', 'Anggrek')
+                  .replace('Daisies', 'Aster')
+                  .replace('Sunflowers', 'Matahari')
+                  .replace('Graduation', 'Wisuda')
+                  .replace('Birthday', 'Ulang Tahun')
+                  .replace('Anniversary', 'Hari Jadi')
+                  .replace('Congratulations', 'Selamat')
+                  .replace('Just Because', 'Hadiah')
+                  .replace('For Her', 'Untuk Wanita')
+                  .replace('For Him', 'Untuk Pria')
+                  .replace('For Kids', 'Untuk Anak')
+                  .replace('Corporate Gifts', 'Hadiah Kantor')
+                  .replace('In Stock', 'Tersedia')
+                  .replace('Out of Stocks', 'Habis')}
                 count={facets[group.key]?.[option.value]}
                 checked={query[group.key].includes(option.value)}
                 onChange={() => onToggle(group.key, option.value)}
