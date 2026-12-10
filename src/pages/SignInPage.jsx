@@ -11,7 +11,7 @@ import {
 } from '../components/auth/AuthFields'
 import { useAuth } from '../context/AuthContext'
 import { FEATURES } from '../config/features'
-import { authService } from '../services/authService'
+import { authService, startGoogleAuth } from '../services/authService'
 import { validateEmail } from '../utils/validators'
 
 export default function SignInPage() {
@@ -52,6 +52,15 @@ export default function SignInPage() {
       setFormError(err.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleGoogleSignIn = () => {
+    setFormError('')
+    try {
+      startGoogleAuth()
+    } catch (err) {
+      setFormError(err.message)
     }
   }
 
@@ -112,7 +121,7 @@ export default function SignInPage() {
         {FEATURES.googleAuth && (
           <>
             <Divider>Or continue with</Divider>
-            <GoogleButton label="Sign in with Google" />
+            <GoogleButton label="Sign in with Google" onClick={handleGoogleSignIn} />
           </>
         )}
 

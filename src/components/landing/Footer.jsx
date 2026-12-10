@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import { LEGAL_DOCS } from '../../data/legal'
+import { useAuth } from '../../context/AuthContext'
 
 const FOOTER_LINKS = [
   [
@@ -106,38 +107,52 @@ function LegalDialog({ doc, onClose }) {
 }
 
 export default function Footer() {
+  const { isAuthenticated } = useAuth()
   const [openKey, setOpenKey] = useState(null)
   const doc = openKey ? LEGAL_DOCS[openKey] : null
 
   return (
-    <footer className="bg-ivory px-4 pb-6 pt-8 sm:px-6 lg:px-12">
-      <div className="mx-auto max-w-[1440px]">
+    <footer className={`bg-ivory ${
+      isAuthenticated
+        ? 'px-4 py-4 md:px-[4.5vw] md:py-[18px] lg:py-5 xl:px-0 xl:py-[25px]'
+        : 'px-4 pb-6 pt-8 sm:px-6 lg:px-4'
+    }`}>
+      <div className="mx-auto max-w-[1160px]">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          <div className="max-w-xl">
+          <div className="max-w-[700px]">
             <Link to="/#home" aria-label="Kembali ke atas">
               <img
                 src={logo}
                 alt="by.ficlo Bouquet & Dekorasi"
-                className="h-14 w-auto sm:h-16"
+                className={`h-12 w-auto ${isAuthenticated ? 'md:h-[42px] lg:h-12 xl:h-[60px]' : ''}`}
               />
             </Link>
-            <p className="mt-3 text-sm font-medium text-raspberry sm:text-base">
+            <p className={`mt-2 font-medium leading-5 text-raspberry ${
+              isAuthenticated ? 'text-xs md:text-xs lg:text-sm xl:mt-3 xl:text-base' : 'text-sm sm:text-base'
+            }`}>
               A boutique florist based in Depok, dedicated to crafting
               beautiful fresh flower bouquets, graduation arrangements, and
               custom floral gifts to celebrate all your special moments.
             </p>
           </div>
 
-          <nav aria-label="Navigasi footer" className="flex gap-12 sm:gap-16">
+          <nav
+            aria-label="Navigasi footer"
+            className={`flex ${
+              isAuthenticated ? 'gap-7 lg:gap-8 xl:gap-10' : 'gap-16 sm:gap-20'
+            }`}
+          >
             {FOOTER_LINKS.map((column, index) => (
-              <ul key={index} className="space-y-1">
+              <ul key={index} className="space-y-0">
                 {column
                   .filter((link) => link.href)
                   .map((link) => (
                     <li key={link.label}>
                       <Link
                         to={link.href}
-                        className="text-sm font-medium text-raspberry underline-offset-4 hover:underline sm:text-base"
+                        className={`font-medium leading-5 text-raspberry underline-offset-4 hover:underline ${
+                          isAuthenticated ? 'text-xs lg:text-sm xl:text-base' : 'text-sm sm:text-base'
+                        }`}
                       >
                         {link.label}
                       </Link>
@@ -149,13 +164,19 @@ export default function Footer() {
         </div>
 
         {/* Baris bawah: hak cipta, Privacy Policy | Terms of Service */}
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm font-bold text-spring-green">
+        <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
+          isAuthenticated ? 'mt-7 lg:mt-8 xl:mt-10' : 'mt-8'
+        }`}>
+          <p className={`font-bold leading-5 text-spring-green ${
+            isAuthenticated ? 'text-xs lg:text-sm xl:text-base' : 'text-sm'
+          }`}>
             © {new Date().getFullYear()} by.Ficlo Bouquet &amp; Florist Depok.
             All rights reserved.
           </p>
 
-          <ul className="flex items-center gap-3 text-sm font-bold text-spring-green">
+          <ul className={`flex items-center gap-3 font-bold leading-5 text-spring-green ${
+            isAuthenticated ? 'text-xs lg:text-sm xl:text-base' : 'text-sm'
+          }`}>
             {LEGAL_LINKS.map((link, index) => (
               <li key={link.key} className="flex items-center gap-3">
                 {index > 0 && (

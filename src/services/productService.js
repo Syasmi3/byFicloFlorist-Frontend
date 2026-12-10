@@ -6,7 +6,8 @@ import { CATALOG_CATEGORIES } from '../data/catalog'
 /*
  * KONTRAK API
  * GET /api/v1/products
- *   query: search, category, flowerType, occasion, color, recipient, availability
+ *   query: search, category, flowerType, occasion, color, recipient, availability,
+ *          minPrice, maxPrice
  *          (multi-nilai dipisah koma, contoh flowerType=roses,lilies),
  *          sort = default | price-asc | price-desc | name-asc, page, limit
  *   200 -> { data: { items: Product[], total, page, pageSize, facets } }
@@ -16,7 +17,7 @@ import { CATALOG_CATEGORIES } from '../data/catalog'
  *               color[], recipient[], stock, bestSeller }
  */
 
-export const PAGE_SIZE = 12
+export const PAGE_SIZE = 9
 
 // API mengirim `image` berupa kunci aset (mis. "best-seller/001.jpg"); ubah ke URL aset Vite.
 const imageFiles = import.meta.glob('../assets/{best-seller,our-katalog}/*.{jpg,jpeg,png,webp}', {
@@ -29,6 +30,8 @@ const resolveImage = (key) =>
 export const EMPTY_QUERY = {
   search: '',
   category: 'all',
+  minPrice: '',
+  maxPrice: '',
   flowerType: [],
   occasion: [],
   color: [],
@@ -66,6 +69,8 @@ async function getMockProducts(query) {
   await wait()
   let items = allProducts.filter((product) => {
     if (query.category !== 'all' && product.category !== query.category) return false
+    if (query.minPrice && product.price < Number(query.minPrice)) return false
+    if (query.maxPrice && product.price > Number(query.maxPrice)) return false
     const text = query.search.trim().toLowerCase()
     if (
       text &&
@@ -82,6 +87,7 @@ async function getMockProducts(query) {
   })
 
   const sorters = {
+    default: (a, b) => Number(b.bestSeller) - Number(a.bestSeller),
     'price-asc': (a, b) => a.price - b.price,
     'price-desc': (a, b) => b.price - a.price,
     'name-asc': (a, b) => a.name.localeCompare(b.name),
@@ -106,6 +112,8 @@ async function getApiProducts(query) {
   }
   if (query.search.trim()) params.search = query.search.trim()
   if (query.category !== 'all') params.category = query.category
+  if (query.minPrice) params.minPrice = query.minPrice
+  if (query.maxPrice) params.maxPrice = query.maxPrice
   FILTER_GROUPS.forEach((group) => {
     if (query[group.key].length) params[group.key] = query[group.key].join(',')
   })
@@ -122,3 +130,18 @@ async function getApiProducts(query) {
 }
 
 export const getProducts = USE_MOCK ? getMockProducts : getApiProducts
+
+export async function getProductById(id) {
+  if (USE_MOCK) return allProducts.find((product) => product.id === id) ?? null
+
+  try {
+    // TODO: Confirm the product-detail endpoint contract with the backend team.
+    const { data } = await api.get(`/products/${encodeURIComponent(id)}`)
+    const product = data.data?.item ?? data.data
+    return { ...product, image: resolveImage(product.image) }
+  } catch (error) {
+    const apiError = toApiError(error)
+    if (apiError.status === 404) return null
+    throw apiError
+  }
+}

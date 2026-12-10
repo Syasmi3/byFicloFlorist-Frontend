@@ -4,15 +4,24 @@ import Preloader from './components/ui/Preloader'
 import ScrollToHash from './components/layout/ScrollToHash'
 import SiteLayout from './components/layout/SiteLayout'
 import LandingPage from './pages/LandingPage'
+import CustomerHomePage from './pages/CustomerHomePage'
 import CatalogPage from './pages/CatalogPage'
 import SignUpPage from './pages/SignUpPage'
 import SignInPage from './pages/SignInPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import NotFoundPage from './pages/NotFoundPage'
+import ProductDetailPage from './pages/ProductDetailPage'
+import CartPage from './pages/CartPage'
+import CheckoutPage from './pages/CheckoutPage'
+import MyOrdersPage from './pages/MyOrdersPage'
+import OrderReceiptPage from './pages/OrderReceiptPage'
+import CustomBouquetPage from './pages/CustomBouquetPage'
+import { useAuth } from './context/AuthContext'
 
 export default function App() {
   const { pathname } = useLocation()
-  const [loading, setLoading] = useState(pathname === '/')
+  const { isAuthenticated } = useAuth()
+  const [loading, setLoading] = useState(pathname === '/' && !isAuthenticated)
 
   return (
     <>
@@ -20,8 +29,14 @@ export default function App() {
       <ScrollToHash />
       <Routes>
         <Route element={<SiteLayout />}>
-          <Route index element={<LandingPage />} />
+          <Route index element={isAuthenticated ? <CustomerHomePage /> : <LandingPage />} />
           <Route path="catalog" element={<CatalogPage />} />
+          <Route path="catalog/:id" element={<ProductDetailPage />} />
+          <Route path="cart" element={<CartPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="orders" element={<MyOrdersPage />} />
+          <Route path="orders/:id/receipt" element={<OrderReceiptPage />} />
+          <Route path="custom-bouquet" element={<CustomBouquetPage />} />
         </Route>
         <Route path="signup" element={<SignUpPage />} />
         <Route path="signin" element={<SignInPage />} />

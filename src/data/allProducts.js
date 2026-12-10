@@ -61,10 +61,10 @@ export const FILTER_GROUPS = [
 ]
 
 export const SORT_OPTIONS = [
-  { value: 'default', label: 'Default Sorting' },
-  { value: 'price-asc', label: 'Price: Low to High' },
-  { value: 'price-desc', label: 'Price: High to Low' },
-  { value: 'name-asc', label: 'Name: A to Z' },
+  { value: 'default', label: 'Terlaris' },
+  { value: 'price-asc', label: 'Harga Terendah' },
+  { value: 'price-desc', label: 'Harga Tertinggi' },
+  { value: 'name-asc', label: 'Nama A-Z' },
 ]
 
 function inferAttributes(product) {

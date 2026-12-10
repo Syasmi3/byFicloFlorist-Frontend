@@ -13,7 +13,7 @@ import {
 } from '../components/auth/AuthFields'
 import { useAuth } from '../context/AuthContext'
 import { FEATURES } from '../config/features'
-import { authService } from '../services/authService'
+import { authService, startGoogleAuth } from '../services/authService'
 import { validateConfirm, validateEmail, validatePassword } from '../utils/validators'
 
 export default function SignUpPage() {
@@ -61,6 +61,15 @@ export default function SignUpPage() {
     })
     login(result, true)
     setStep('success')
+  }
+
+  const handleGoogleSignUp = () => {
+    setFormError('')
+    try {
+      startGoogleAuth()
+    } catch (err) {
+      setFormError(err.message)
+    }
   }
 
   if (step === 'otp') {
@@ -141,7 +150,7 @@ export default function SignUpPage() {
         {FEATURES.googleAuth && (
           <>
             <Divider>Or sign up with</Divider>
-            <GoogleButton label="Sign up with Google" />
+            <GoogleButton label="Sign up with Google" onClick={handleGoogleSignUp} />
           </>
         )}
 
