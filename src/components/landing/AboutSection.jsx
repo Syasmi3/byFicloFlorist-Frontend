@@ -27,18 +27,18 @@ export default function AboutSection() {
   return (
     <section
       id="about"
-      className="relative scroll-mt-24 overflow-hidden bg-ivory px-4 py-16 sm:px-6 lg:px-12 lg:py-24"
+      className="relative scroll-mt-24 overflow-hidden bg-ivory px-4 py-2 sm:px-6 sm:py-16 lg:px-12 lg:py-24"
     >
       <FlowerDecor items={FLOWERS} />
 
-      <div className="relative z-10 mx-auto grid max-w-[1440px] items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <div className="relative z-10 mx-auto grid max-w-[1440px] grid-cols-2 items-center gap-3 sm:gap-10 lg:grid-cols-2 lg:gap-16">
         <div>
-          <h2 className="font-display text-4xl font-bold italic leading-tight text-raspberry sm:text-5xl">
+          <h2 className="font-display text-[18px] font-bold italic leading-tight text-raspberry sm:text-5xl">
             {COPY.titleTop}
             <br />
             by.ficlo florist
           </h2>
-          <div className="mt-6 space-y-6 text-base font-medium text-neutral-900 sm:text-lg lg:text-xl">
+          <div className="mt-2 space-y-2 text-[7px] font-medium leading-[1.25] text-neutral-900 sm:mt-6 sm:space-y-6 sm:text-lg sm:leading-normal lg:text-xl">
             {PARAGRAPHS.map((text) => (
               <p key={text.slice(0, 24)}>{text}</p>
             ))}
@@ -49,7 +49,7 @@ export default function AboutSection() {
           <img
             src={welcome}
             alt={COPY.imageAlt}
-            className="w-full max-w-md lg:max-w-lg"
+            className="w-full max-w-[140px] sm:max-w-md lg:max-w-lg"
           />
         </div>
       </div>

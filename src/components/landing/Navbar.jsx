@@ -427,33 +427,6 @@ export default function Navbar() {
         <div className="flex items-center gap-3">
           <LanguageToggle className="hidden xl:flex" />
 
-          <Link
-            to="/cart"
-            onClick={closeMenu}
-            aria-label={`Keranjang, ${itemCount} item`}
-            className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-spring-green/40 text-spring-green transition hover:bg-sage"
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={1.8}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 3h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 8H6" />
-              <circle cx="10" cy="20" r="1" />
-              <circle cx="18" cy="20" r="1" />
-            </svg>
-            {itemCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-raspberry px-1 text-[10px] font-bold text-white">
-                {itemCount > 99 ? '99+' : itemCount}
-              </span>
-            )}
-          </Link>
-
           {isAuthenticated ? (
             <div className="hidden items-center gap-3 sm:flex">
               <span
