@@ -2,9 +2,19 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import heroBouquet from '../assets/customer-home/hero-decoration.png'
 import floralPattern from '../assets/pattern.png'
+import deliveryPromiseIcon from '../assets/customer-home/delivery-promise.svg'
+import heroArrowIcon from '../assets/customer-home/hero-arrow-right.svg'
+import paymentClockIcon from '../assets/customer-home/order-payment-clock.svg'
+import receiptIcon from '../assets/customer-home/order-receipt.svg'
+import verifiedCheckIcon from '../assets/customer-home/order-verified-check.svg'
+import summaryDeliveryIcon from '../assets/customer-home/summary-delivery-olive.svg'
+import summaryFlowerBlushIcon from '../assets/customer-home/summary-flower-blush.svg'
+import summaryFlowerOliveIcon from '../assets/customer-home/summary-flower-olive.svg'
+import summaryFlowerRaspberryIcon from '../assets/customer-home/summary-flower-raspberry.svg'
 import { useAuth } from '../context/AuthContext'
 import { useCustomerOrders } from '../context/useCustomerOrders'
 import { useCart } from '../context/useCart'
+import { getOrderStatus, isReceiptAvailable } from '../services/orderService'
 import { formatRupiah } from '../utils/format'
 import { CUSTOM_BOUQUETS } from '../data/customBouquets'
 
@@ -19,6 +29,7 @@ const STATUS_STEPS = [
 
 const STATUS_PROGRESS = {
   'waiting-payment': 1,
+  'pending-verification': 2,
   'payment-verified': 2,
   processing: 3,
   preparing: 3,
@@ -58,81 +69,86 @@ function countdown(deadline, now) {
 }
 
 function SummaryIcon({ kind }) {
-  const path =
-    kind === 'orders'
-      ? 'M3 7h12v10H3z M15 10h4l3 3v4h-7z M7 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M18 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z'
-      : kind === 'cart'
-        ? 'M3 4h2l2.2 11h11.3L21 8H6 M9 20h.01 M18 20h.01'
-        : 'M12 3v18 M3 12h18 M5.6 5.6l12.8 12.8 M18.4 5.6 5.6 18.4'
+  const icons = {
+    cart: summaryFlowerRaspberryIcon,
+    orders: summaryDeliveryIcon,
+    payment: summaryFlowerBlushIcon,
+    bouquet: summaryFlowerOliveIcon,
+  }
+  const backgrounds = {
+    cart: 'bg-[#f9ebef]',
+    orders: 'bg-[#f2f4e8]',
+    payment: 'bg-[#fcf2f3]',
+    bouquet: 'bg-[#e7e9e3]',
+  }
 
   return (
     <span
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f9ebef] text-raspberry"
+      className={`flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-lg p-[3px] md:h-[30px] md:w-[30px] md:p-1 xl:h-[38px] xl:w-[38px] xl:p-[5px] ${backgrounds[kind]}`}
       aria-hidden="true"
     >
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <path d={path} />
-      </svg>
+      <img src={icons[kind]} alt="" />
     </span>
   )
 }
 
 function OrderCard({ order, now }) {
   const product = order.items[0]
-  const deadlineExpired =
-    order.status === 'waiting-payment' &&
-    Date.parse(order.paymentDeadlineAt) <= now
+  const receiptAvailable = isReceiptAvailable(order)
+  const status = getOrderStatus(order, now)
+  const deadlineExpired = status === 'expired'
   const currentStatus = deadlineExpired ? 'Kedaluwarsa' : {
     'waiting-payment': 'Menunggu Pembayaran',
+    'pending-verification': 'Menunggu Verifikasi Admin',
     'payment-verified': 'Pembayaran Diverifikasi',
     processing: 'Diproses / Disiapkan',
     preparing: 'Diproses / Disiapkan',
     shipped: 'Dikirim',
     delivered: 'Selesai',
     completed: 'Selesai',
-  }[order.status] ?? 'Pesanan Berjalan'
-  const step = deadlineExpired ? 1 : STATUS_PROGRESS[order.status] ?? 1
-  const paymentPending = order.status === 'waiting-payment' && !deadlineExpired
+  }[status] ?? 'Pesanan Berjalan'
+  const step = deadlineExpired ? 1 : STATUS_PROGRESS[status] ?? 1
+  const paymentPending = status === 'waiting-payment'
   const total = Number.isFinite(order.total) ? order.total : order.subtotal
 
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-[#ede6d6] bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-[#6b7355] sm:text-xs">
+    <article className="flex min-w-0 flex-col gap-3 rounded-[20px] border border-[#ede6d6] bg-white p-4 md:min-h-[205px] md:p-4 lg:min-h-[232px] lg:gap-3 lg:p-5 xl:min-h-[290px] xl:gap-4 xl:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[9px] font-bold leading-none text-[#6b7355] md:text-[10px] lg:text-[11px] xl:text-xs leading-[1]">
         <p className="min-w-0 truncate">No. Pesanan&nbsp; {order.id}</p>
         <span className={`rounded-full px-3 py-1.5 font-medium ${
           paymentPending || deadlineExpired
             ? 'bg-[#f3d3da] text-[#8e3048]'
             : 'bg-[#f5f7ea] text-[#5b6540]'
-        }`}>
+        } px-2 py-1 md:px-2.5 lg:px-3 lg:py-1.5`}>
           {currentStatus}
         </span>
       </div>
 
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="h-[68px] w-[68px] shrink-0 overflow-hidden rounded-[14px] bg-[#f5f7ea] sm:h-[76px] sm:w-[76px]">
+      <div className="flex min-w-0 items-center gap-3 xl:gap-4">
+        <div className="h-[62px] w-[62px] shrink-0 overflow-hidden rounded-[14px] bg-[#f5f7ea] lg:h-[70px] lg:w-[70px] xl:h-[88px] xl:w-[88px]">
           {product?.image && (
             <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-base font-bold italic text-[#454d31] sm:text-lg">
+          <h3 className="truncate font-display text-sm font-bold italic text-[#454d31] md:text-base lg:text-lg xl:text-xl">
             {product?.name ?? 'Pesanan bunga'}
           </h3>
-          <p className="mt-1 truncate text-[11px] text-[#6b7355]">
+          <p className="mt-1 truncate text-[10px] text-[#6b7355] lg:text-[11px] xl:text-xs">
             {product?.quantity ?? 0} item
             {order.recipient ? ` · Penerima: ${order.recipient}` : ''}
           </p>
-          <p className="mt-0.5 truncate text-[11px] text-[#6b7355]">
+          <p className="mt-0.5 truncate text-[10px] text-[#6b7355] lg:text-[11px] xl:text-xs">
             {formatDeliveryDate(order.deliveryDate)}
           </p>
         </div>
-        <p className="shrink-0 text-right text-sm font-bold text-[#b3405b] sm:text-lg">
+        <p className="shrink-0 text-right text-sm font-bold text-[#b3405b] md:text-base xl:text-xl">
           {formatRupiah(total)}
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[10px] text-[#6b7355]">
+        <div className="flex items-center justify-between gap-2 text-[9px] leading-none text-[#6b7355] xl:text-xs leading-[1]">
           <span>Langkah {step} dari 6</span>
           <span className={`text-right font-bold ${
             paymentPending || deadlineExpired ? 'text-[#b3405b]' : 'text-[#5b6540]'
@@ -144,7 +160,7 @@ function OrderCard({ order, now }) {
           {STATUS_STEPS.map((label, index) => (
             <span
               key={label}
-              className={`h-1 flex-1 rounded-full ${
+              className={`h-1 flex-1 rounded-full xl:h-1.5 ${
                 index < step
                   ? paymentPending || deadlineExpired
                     ? 'bg-[#b3405b]'
@@ -156,24 +172,40 @@ function OrderCard({ order, now }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 xl:gap-3">
         {paymentPending && (
           <Link
             to={`/checkout?order=${encodeURIComponent(order.id)}`}
-            className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[#b3405b] px-4 text-xs font-bold text-white hover:brightness-95 sm:min-h-10 sm:px-5 sm:text-sm"
+            className="inline-flex min-h-8 items-center justify-center rounded-lg bg-[#b3405b] px-3 text-[10px] font-bold text-white hover:brightness-95 md:px-4 md:text-xs xl:min-h-11 xl:px-6 xl:text-base"
           >
             Bayar Sekarang
           </Link>
         )}
+        {receiptAvailable && (
+          <Link
+            to={`/orders/${encodeURIComponent(order.id)}/receipt`}
+            className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-[#5b6540] px-3 text-[10px] font-bold text-white hover:brightness-95 md:px-3 md:text-xs xl:min-h-11 xl:gap-2 xl:px-6 xl:text-base"
+          >
+            Lihat Struk Digital
+            <img src={receiptIcon} alt="" aria-hidden="true" />
+          </Link>
+        )}
         <Link
           to={`/orders#order-${encodeURIComponent(order.id)}`}
-          className="inline-flex min-h-9 items-center justify-center rounded-lg border-2 border-[#5b6540] px-4 text-xs font-medium text-[#5b6540] hover:bg-[#f5f7ea] sm:min-h-10 sm:px-5 sm:text-sm"
+          className="inline-flex min-h-8 items-center justify-center rounded-lg border-2 border-[#5b6540] px-3 text-[10px] font-medium text-[#5b6540] hover:bg-[#f5f7ea] md:px-3 md:text-xs xl:min-h-11 xl:px-6 xl:text-base"
         >
           Lihat Detail
         </Link>
         {paymentPending && (
-          <p className="ml-auto text-[10px] font-bold text-[#b3405b] sm:text-xs">
+          <p className="ml-auto inline-flex items-center gap-1.5 text-[9px] font-bold text-[#b3405b] xl:text-xs">
+            <img src={paymentClockIcon} alt="" aria-hidden="true" />
             Batas bayar {countdown(order.paymentDeadlineAt, now)}
+          </p>
+        )}
+        {receiptAvailable && (
+          <p className="ml-auto inline-flex max-w-[96px] items-center gap-1.5 text-[9px] font-bold leading-tight text-[#5b6540] md:max-w-[96px] xl:max-w-none xl:text-xs">
+            <img src={verifiedCheckIcon} alt="" aria-hidden="true" />
+            Pembayaran terverifikasi
           </p>
         )}
       </div>
@@ -193,48 +225,44 @@ export default function CustomerHomePage() {
   }, [])
 
   const activeOrders = customerOrders.filter(
-    (order) =>
-      !['completed', 'delivered', 'cancelled', 'expired'].includes(order.status) &&
-      !(
-        order.status === 'waiting-payment' &&
-        order.paymentDeadlineAt &&
-        Date.parse(order.paymentDeadlineAt) <= now
-      )
+    (order) => !['completed', 'delivered', 'cancelled', 'expired'].includes(getOrderStatus(order, now))
   )
   const unpaidOrders = customerOrders.filter(
-    (order) =>
-      order.status === 'waiting-payment' &&
-      Date.parse(order.paymentDeadlineAt) > now
+    (order) => getOrderStatus(order, now) === 'waiting-payment'
   )
   const processingOrders = activeOrders.filter(
-    (order) => !['waiting-payment', 'expired'].includes(order.status)
+    (order) => !['waiting-payment', 'expired'].includes(getOrderStatus(order, now))
   )
 
   return (
-    <main className="min-h-[55vh] bg-ivory pb-6">
-      <div className="mx-auto max-w-[1188px] space-y-4 px-4 pb-6 pt-3 sm:space-y-5 sm:px-6 sm:pt-4">
+    <main className="min-h-[55vh] bg-ivory">
+      <div className="mx-auto w-full max-w-[1204px] space-y-3.5 px-4 pb-0 md:space-y-3.5 md:px-[4.5vw] lg:space-y-4 xl:space-y-5 xl:px-5">
         <section
-          className="relative flex min-h-[190px] items-center overflow-hidden rounded-[20px] bg-[#fcf2f3] px-5 py-6 sm:min-h-[216px] sm:px-8 lg:px-10"
-          style={{ backgroundImage: `url(${floralPattern})`, backgroundPosition: 'center', backgroundSize: '540px' }}
+          className="relative flex min-h-[190px] items-center overflow-hidden rounded-[20px] bg-[#fcf2f3] px-5 py-6 md:px-8 lg:min-h-[216px] lg:py-7 xl:min-h-[271px] xl:px-10 xl:py-10"
+          style={{
+            backgroundImage: `linear-gradient(rgba(252, 242, 243, 0.72), rgba(252, 242, 243, 0.72)), url(${floralPattern})`,
+            backgroundPosition: 'center',
+            backgroundSize: 'cover, min(760px, 59.375vw)',
+          }}
         >
-          <div className="relative z-10 max-w-[72%] sm:max-w-[70%]">
-            <p className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-[9px] font-bold text-raspberry sm:text-[11px]">
-              <span aria-hidden="true">❀</span>
+          <div className="relative z-10 max-w-[78%] sm:max-w-[78%] xl:max-w-[72%]">
+            <p className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-[9px] font-bold text-raspberry md:text-[10px] lg:text-[11px] xl:text-xs">
+              <img src={deliveryPromiseIcon} alt="" aria-hidden="true" />
               Order sebelum 14:00 WIB untuk pengiriman hari ini
             </p>
-            <h1 className="mt-2 font-display text-xl font-bold italic leading-tight text-[#626b45] sm:text-2xl lg:text-[30px]">
+            <h1 className="mt-2 font-display text-xl font-bold italic leading-tight text-[#626b45] md:text-xl lg:text-[26px] xl:text-[32px]">
               Halo, {displayName(user)}! Mau pesan bunga apa hari ini?
             </h1>
-            <p className="mt-2 hidden text-sm text-[#626b45] sm:block sm:text-base">
+            <p className="mt-2 hidden text-sm text-[#626b45] sm:block sm:text-sm lg:text-base xl:text-xl">
               Lanjutkan pesananmu, cek status pengiriman, atau rangkai buket impianmu sendiri.
             </p>
             <Link
               to="/catalog"
-              className="mt-4 inline-flex min-h-10 items-center gap-3 rounded-[12px] bg-brand-gradient px-4 text-sm font-bold text-white sm:min-h-11 sm:px-5 sm:text-base"
+              className="mt-4 inline-flex min-h-10 items-center gap-3 rounded-[12px] bg-brand-gradient px-4 text-sm font-bold text-white md:min-h-10 md:text-base lg:min-h-11 xl:min-h-14 xl:gap-4 xl:px-5 xl:text-2xl"
             >
               Jelajahi Katalog
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-lg text-[#7c884c]" aria-hidden="true">
-                →
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white xl:h-8 xl:w-8" aria-hidden="true">
+                <img src={heroArrowIcon} alt="" />
               </span>
             </Link>
           </div>
@@ -245,49 +273,49 @@ export default function CustomerHomePage() {
           />
         </section>
 
-        <section aria-label="Ringkasan akun" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Link to="/cart" className="flex min-h-[82px] items-center gap-3 rounded-xl border border-[#ede6d6] bg-white p-3 transition hover:border-[#d9d2be] sm:p-4">
+        <section aria-label="Ringkasan akun" className="grid grid-cols-2 gap-5 md:grid-cols-4 md:gap-6 xl:gap-8">
+          <Link to="/cart" className="flex min-h-[76px] items-center gap-3 rounded-xl border-2 border-[#ede6d6] bg-white p-3 transition hover:border-[#d9d2be] lg:min-h-[84px] lg:p-4 xl:min-h-[108px] xl:gap-4 xl:p-5">
             <SummaryIcon kind="cart" />
             <span className="min-w-0">
-              <span className="block text-[10px] text-neutral-500 sm:text-xs">Keranjang Saya</span>
-              <span className="block truncate font-display text-lg font-bold italic text-[#7c884c] sm:text-xl">{itemCount} Item</span>
-              <span className="block truncate text-[9px] font-bold text-[#626b45] sm:text-[10px]">Subtotal {formatRupiah(subtotal)}</span>
+              <span className="block text-[10px] text-neutral-500 xl:text-xs">Keranjang Saya</span>
+              <span className="block truncate font-display text-lg font-bold italic leading-none text-[#7c884c] lg:text-xl xl:text-2xl">{itemCount} Item</span>
+              <span className="block truncate text-[9px] font-bold text-[#626b45] lg:text-[10px] xl:text-xs">Subtotal {formatRupiah(subtotal)}</span>
             </span>
           </Link>
-          <Link to="/orders" className="flex min-h-[82px] items-center gap-3 rounded-xl border border-[#ede6d6] bg-white p-3 transition hover:border-[#d9d2be] sm:p-4">
+          <Link to="/orders" className="flex min-h-[76px] items-center gap-3 rounded-xl border-2 border-[#ede6d6] bg-white p-3 transition hover:border-[#d9d2be] lg:min-h-[84px] lg:p-4 xl:min-h-[108px] xl:gap-4 xl:p-5">
             <SummaryIcon kind="orders" />
             <span className="min-w-0">
-              <span className="block text-[10px] text-neutral-500 sm:text-xs">Pesanan Berjalan</span>
-              <span className="block truncate font-display text-lg font-bold italic text-[#7c884c] sm:text-xl">{activeOrders.length} Pesanan</span>
-              <span className="block truncate text-[9px] font-bold text-[#626b45] sm:text-[10px]">{processingOrders.length} sedang diproses</span>
+              <span className="block text-[10px] text-neutral-500 xl:text-xs">Pesanan Berjalan</span>
+              <span className="block truncate font-display text-lg font-bold italic leading-none text-[#7c884c] lg:text-xl xl:text-2xl">{activeOrders.length} Pesanan</span>
+              <span className="block truncate text-[9px] font-bold text-[#626b45] lg:text-[10px] xl:text-xs">{processingOrders.length} sedang diproses</span>
             </span>
           </Link>
-          <Link to="/orders" className="flex min-h-[82px] items-center gap-3 rounded-xl border border-[#ede6d6] bg-white p-3 transition hover:border-[#d9d2be] sm:p-4">
-            <SummaryIcon kind="orders" />
+          <Link to="/orders" className="flex min-h-[76px] items-center gap-3 rounded-xl border-2 border-[#ede6d6] bg-white p-3 transition hover:border-[#d9d2be] lg:min-h-[84px] lg:p-4 xl:min-h-[108px] xl:gap-4 xl:p-5">
+            <SummaryIcon kind="payment" />
             <span className="min-w-0">
-              <span className="block text-[10px] text-neutral-500 sm:text-xs">Perlu Dibayar</span>
-              <span className="block truncate font-display text-lg font-bold italic text-[#7c884c] sm:text-xl">{unpaidOrders.length} Pesanan</span>
-              <span className="block truncate text-[9px] font-bold text-[#626b45] sm:text-[10px]">
+              <span className="block text-[10px] text-neutral-500 xl:text-xs">Perlu Dibayar</span>
+              <span className="block truncate font-display text-lg font-bold italic leading-none text-[#7c884c] lg:text-xl xl:text-2xl">{unpaidOrders.length} Pesanan</span>
+              <span className="block truncate text-[9px] font-bold text-[#626b45] lg:text-[10px] xl:text-xs">
                 {unpaidOrders[0] ? `Sisa waktu ${countdown(unpaidOrders[0].paymentDeadlineAt, now)}` : 'Tidak ada pembayaran'}
               </span>
             </span>
           </Link>
-          <Link to="/custom-bouquet" className="flex min-h-[82px] items-center gap-3 rounded-xl border border-[#ede6d6] bg-white p-3 transition hover:border-[#d9d2be] sm:p-4">
+          <Link to="/custom-bouquet" className="flex min-h-[76px] items-center gap-3 rounded-xl border-2 border-[#ede6d6] bg-white p-3 transition hover:border-[#d9d2be] lg:min-h-[84px] lg:p-4 xl:min-h-[108px] xl:gap-4 xl:p-5">
             <SummaryIcon kind="bouquet" />
             <span className="min-w-0">
-              <span className="block text-[10px] text-neutral-500 sm:text-xs">Custom Bouquet</span>
-              <span className="block truncate font-display text-lg font-bold italic text-[#7c884c] sm:text-xl">{CUSTOM_BOUQUETS.length} Design</span>
-              <span className="block truncate text-[9px] font-bold text-[#626b45] sm:text-[10px]">Siap checkout</span>
+              <span className="block text-[10px] text-neutral-500 xl:text-xs">Custom Bouquet</span>
+              <span className="block truncate font-display text-lg font-bold italic leading-none text-[#7c884c] lg:text-xl xl:text-2xl">{CUSTOM_BOUQUETS.length} Design</span>
+              <span className="block truncate text-[9px] font-bold text-[#626b45] lg:text-[10px] xl:text-xs">Siap checkout</span>
             </span>
           </Link>
         </section>
 
         <section id="orders" className="scroll-mt-24">
           <header className="mb-2 flex items-end justify-between gap-3">
-            <h2 className="font-display text-xl font-bold italic text-[#626b45] sm:text-2xl">
+            <h2 className="font-display text-lg font-bold italic leading-none text-[#626b45] md:text-xl xl:text-2xl">
               Track Your Order
             </h2>
-            <Link to="/orders" className="shrink-0 text-sm text-raspberry hover:underline sm:text-base">
+            <Link to="/orders" className="shrink-0 text-sm text-raspberry hover:underline md:text-base xl:text-xl">
               See All Order <span aria-hidden="true">→</span>
             </Link>
           </header>
@@ -297,7 +325,7 @@ export default function CustomerHomePage() {
               {ordersError}
             </p>
           ) : activeOrders.length > 0 ? (
-            <div className={`grid gap-3 ${activeOrders.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+            <div className={`grid gap-3 xl:gap-[17px] ${activeOrders.length > 1 ? 'md:grid-cols-2' : ''}`}>
               {activeOrders.slice(0, 2).map((order) => (
                 <OrderCard key={order.id} order={order} now={now} />
               ))}

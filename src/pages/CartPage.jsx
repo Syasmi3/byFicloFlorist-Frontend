@@ -1,4 +1,9 @@
 import { Link } from 'react-router-dom'
+import cartArrowIcon from '../assets/customer-cart/cart-arrow.svg'
+import cartMinusIcon from '../assets/customer-cart/cart-minus.svg'
+import cartPlusIcon from '../assets/customer-cart/cart-plus.svg'
+import cartTrashIcon from '../assets/customer-cart/cart-trash.svg'
+import checkoutArrowIcon from '../assets/customer-home/hero-arrow-right.svg'
 import { useCart } from '../context/useCart'
 import { formatRupiah } from '../utils/format'
 
@@ -9,19 +14,11 @@ const categoryLabel = (category) =>
     'vase-arrangement': 'Rangkaian Vas',
   })[category] ?? 'Rangkaian Bunga'
 
-function TrashIcon() {
-  return (
-    <svg
-      className="h-5 w-5"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16m-10 0V4h4v3m-8 0 .8 13h10.4L18 7m-8 4v5m4-5v5" />
-    </svg>
-  )
+function productOptionLabel(product) {
+  const option = product.size ?? product.variant
+  return typeof option === 'string' && option.trim()
+    ? option.trim()
+    : categoryLabel(product.category)
 }
 
 export default function CartPage() {
@@ -29,11 +26,11 @@ export default function CartPage() {
   const unavailableItems = cartItems.filter(({ product }) => product.stock <= 0)
 
   return (
-    <main className="min-h-[55vh] bg-ivory pb-8 sm:pb-10">
-      <div className="mx-auto max-w-[1164px] px-4 pb-8 pt-5 sm:px-6 sm:pb-10 sm:pt-6">
+    <main className="min-h-[55vh] bg-ivory">
+      <div className="mx-auto w-full max-w-[1164px] px-4 pb-3 pt-0 sm:px-6 md:px-[4.5vw] xl:px-0">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-2xl font-bold italic leading-none text-[#454d31] sm:text-[28px]">
+            <h1 className="font-display text-2xl font-bold italic leading-none text-[#454d31]">
               Keranjang Saya
             </h1>
             <span className="inline-flex min-h-7 items-center rounded-full bg-[#f9ecef] px-3 text-xs font-medium text-[#8e3048]">
@@ -41,15 +38,19 @@ export default function CartPage() {
             </span>
           </div>
           <Link
-            to="/catalog"
-            className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-[#b3405b] hover:underline"
+            to="#cart-items"
+            className="inline-flex items-center gap-1.5 text-base font-medium text-[#b3405b] hover:underline"
           >
-            Lanjut belanja <span aria-hidden="true">→</span>
+            Buka keranjang
+            <img src={cartArrowIcon} alt="" aria-hidden="true" className="h-[18px] w-[18px]" />
           </Link>
         </header>
 
         {cartItems.length === 0 ? (
-          <section className="mt-4 rounded-[20px] border border-[#ede6d6] bg-white px-5 py-14 text-center sm:py-16">
+          <section
+            id="cart-items"
+            className="mt-4 rounded-[20px] border border-[#ede6d6] bg-white px-5 py-14 text-center sm:py-16"
+          >
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blush text-raspberry">
               <svg
                 className="h-7 w-7"
@@ -80,21 +81,20 @@ export default function CartPage() {
         ) : (
           <>
             <section
+              id="cart-items"
               aria-label="Daftar produk di keranjang"
-              className="mt-4 rounded-[20px] border border-[#ede6d6] bg-white px-4 pb-5 pt-2 sm:px-6 sm:pb-6"
+              className="mt-4 rounded-[20px] border border-[#ede6d6] bg-white px-4 pb-6 pt-2 sm:px-6"
             >
               <ul className="divide-y divide-[#ede6d6]">
                 {cartItems.map(({ product, quantity }) => (
                   <li
                     key={product.id}
-                    className={`flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:flex-nowrap sm:gap-4 sm:py-3 ${
-                      product.stock <= 0 ? 'opacity-55' : ''
-                    }`}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:min-h-[104px] sm:flex-nowrap sm:gap-4 sm:py-0"
                   >
                     <Link
                       to={`/catalog/${product.id}`}
                       aria-label={`Lihat detail ${product.name}`}
-                      className="block h-[60px] w-[60px] shrink-0 overflow-hidden rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green sm:h-[72px] sm:w-[72px]"
+                      className="block h-16 w-16 shrink-0 overflow-hidden rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green sm:h-20 sm:w-20"
                     >
                       <img
                         src={product.image}
@@ -106,15 +106,15 @@ export default function CartPage() {
                     <div className="min-w-0 flex-1">
                       <Link
                         to={`/catalog/${product.id}`}
-                        className="block break-words font-display text-sm font-bold italic leading-tight text-[#454d31] hover:text-raspberry sm:text-base"
+                        className="block break-words font-display text-base font-bold italic leading-tight text-[#454d31] hover:text-raspberry"
                       >
                         {product.name}
                       </Link>
                       <p className="mt-0.5 text-xs text-[#6b7355]">
-                        {categoryLabel(product.category)} · {formatRupiah(product.price)}
+                        {productOptionLabel(product)} · {formatRupiah(product.price)}
                       </p>
                       <p
-                        className={`mt-1 rounded-full px-3 py-1 text-[11px] font-medium ${
+                        className={`mt-1 w-full rounded-full px-3 py-1.5 text-xs font-medium ${
                           product.stock > 0
                             ? 'bg-[#f5f7ea] text-[#5b6540]'
                             : 'bg-[#f7e1e8] text-[#952c4a]'
@@ -124,54 +124,57 @@ export default function CartPage() {
                       </p>
                     </div>
 
-                    <p className="ml-auto min-w-[92px] text-right font-display text-sm font-bold italic text-raspberry sm:min-w-[120px] sm:text-base">
-                      {formatRupiah(product.price * quantity)}
-                    </p>
-
-                    <div className="flex shrink-0 items-center gap-2">
-                      <div
-                        className="inline-flex h-8 items-center rounded-full border border-[#ede6d6] bg-white sm:h-9"
-                        aria-label={`Jumlah ${product.name}`}
-                      >
+                    <div className={`ml-auto flex w-full shrink-0 flex-col items-end gap-2 sm:w-auto ${
+                      product.stock <= 0 ? 'opacity-50' : ''
+                    }`}>
+                      <p className="text-right font-display text-base font-bold italic text-raspberry">
+                        {formatRupiah(product.price * quantity)}
+                      </p>
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className="inline-flex h-9 items-center gap-3 rounded-full border border-[#ede6d6] bg-white px-[10px] py-1"
+                          aria-label={`Jumlah ${product.name}`}
+                        >
+                          <button
+                            type="button"
+                            aria-label={`Kurangi jumlah ${product.name}`}
+                            disabled={quantity <= 1 || product.stock <= 0}
+                            onClick={() => updateQuantity(product.id, quantity - 1)}
+                            className="flex h-full w-3.5 items-center justify-center disabled:cursor-not-allowed"
+                          >
+                            <img src={cartMinusIcon} alt="" aria-hidden="true" className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="min-w-[14px] text-center text-base font-medium text-[#2b3020]">
+                            {quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Tambah jumlah ${product.name}`}
+                            disabled={quantity >= product.stock || product.stock <= 0}
+                            onClick={() => updateQuantity(product.id, quantity + 1)}
+                            className="flex h-full w-3.5 items-center justify-center disabled:cursor-not-allowed"
+                          >
+                            <img src={cartPlusIcon} alt="" aria-hidden="true" className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                         <button
                           type="button"
-                          aria-label={`Kurangi jumlah ${product.name}`}
-                          disabled={quantity <= 1 || product.stock <= 0}
-                          onClick={() => updateQuantity(product.id, quantity - 1)}
-                          className="h-full w-8 rounded-l-full text-[#5b6540] hover:bg-sage disabled:cursor-not-allowed disabled:opacity-40"
+                          onClick={() => removeItem(product.id)}
+                          aria-label={`Hapus ${product.name} dari keranjang`}
+                          className="flex h-8 w-6 items-center justify-center focus-visible:outline-2 focus-visible:outline-brand-green"
                         >
-                          −
-                        </button>
-                        <span className="min-w-7 text-center text-sm font-medium text-[#2b3020]">
-                          {quantity}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Tambah jumlah ${product.name}`}
-                          disabled={quantity >= product.stock || product.stock <= 0}
-                          onClick={() => updateQuantity(product.id, quantity + 1)}
-                          className="h-full w-8 rounded-r-full text-[#5b6540] hover:bg-sage disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          +
+                          <img src={cartTrashIcon} alt="" aria-hidden="true" className="h-5 w-5" />
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(product.id)}
-                        aria-label={`Hapus ${product.name} dari keranjang`}
-                        className="flex h-8 w-6 items-center justify-center text-[#777a64] transition hover:text-raspberry focus-visible:outline-2 focus-visible:outline-brand-green"
-                      >
-                        <TrashIcon />
-                      </button>
                     </div>
                   </li>
                 ))}
               </ul>
 
-              <div className="mt-2 border-t border-dashed border-[#d9d2be] pt-3">
+              <div className="mt-2 border-t border-dashed border-[#d9d2be] pt-4">
                 <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-sm font-bold text-[#2b3020] sm:text-base">Subtotal</h2>
-                  <p className="font-display text-base font-bold italic text-[#b3405b] sm:text-lg">
+                  <h2 className="text-base font-bold text-[#2b3020]">Subtotal</h2>
+                  <p className="font-display text-base font-bold italic text-[#b3405b]">
                     {formatRupiah(subtotal)}
                   </p>
                 </div>
@@ -190,13 +193,13 @@ export default function CartPage() {
                 onClick={(event) => {
                   if (unavailableItems.length > 0) event.preventDefault()
                 }}
-                className={`mt-3 flex min-h-12 w-full items-center justify-center gap-3 rounded-[12px] bg-brand-gradient px-5 text-center text-lg font-bold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green sm:mt-4 sm:min-h-[52px] sm:text-2xl ${
+                className={`mt-3 flex min-h-12 w-full items-center justify-center gap-3 rounded-[12px] bg-brand-gradient px-5 py-3 text-center text-lg font-bold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green sm:mt-4 sm:min-h-14 sm:gap-4 sm:text-2xl ${
                   unavailableItems.length > 0 ? 'cursor-not-allowed opacity-50' : 'hover:brightness-95'
                 }`}
               >
                 Lanjut ke Checkout
-                <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-xl leading-none text-[#7c884c]">
-                  →
+                <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-white">
+                  <img src={checkoutArrowIcon} alt="" className="h-[18px] w-[18px]" />
                 </span>
               </Link>
             </section>

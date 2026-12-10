@@ -17,6 +17,7 @@ const FILTERS = [
 
 const STATUS_LABELS = {
   'waiting-payment': 'Menunggu pembayaran',
+  'pending-verification': 'Menunggu verifikasi admin',
   verified: 'Pembayaran terverifikasi',
   'payment-verified': 'Pembayaran terverifikasi',
   processing: 'Sedang diproses',
@@ -45,7 +46,12 @@ function formatDate(value) {
 }
 
 function statusStyle(status) {
-  if (status === 'waiting-payment' || status === 'expired' || status === 'rejected') {
+  if (
+    status === 'waiting-payment' ||
+    status === 'pending-verification' ||
+    status === 'expired' ||
+    status === 'rejected'
+  ) {
     return 'bg-[#f9ebef] text-[#9c354f]'
   }
   if (status === 'completed' || status === 'delivered') {
@@ -60,7 +66,9 @@ function statusStyle(status) {
 function matchesFilter(order, filter, now) {
   const status = getOrderStatus(order, now)
   if (filter === 'all') return true
-  if (filter === 'waiting-payment') return status === filter
+  if (filter === 'waiting-payment') {
+    return status === filter || status === 'pending-verification'
+  }
   if (filter === 'processing') {
     return ['verified', 'payment-verified', 'processing', 'preparing', 'shipped'].includes(status)
   }
@@ -121,9 +129,11 @@ function OrderCard({ order, now }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ede6d6] pt-3">
         <div className="text-xs text-neutral-600">
           <p>Jadwal pesanan: {formatDate(order.deliveryDate)}</p>
-          {status === 'waiting-payment' && (
+          {(status === 'waiting-payment' || status === 'pending-verification') && (
             <p className="mt-1 text-[#9c354f]">
-              Batas pembayaran {formatDate(order.paymentDeadlineAt)}
+              {status === 'pending-verification'
+                ? 'Bukti pembayaran menunggu verifikasi admin'
+                : `Batas pembayaran ${formatDate(order.paymentDeadlineAt)}`}
             </p>
           )}
         </div>
@@ -139,6 +149,14 @@ function OrderCard({ order, now }) {
             className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#b3405b] px-4 text-sm font-bold text-white hover:brightness-95"
           >
             Bayar sekarang
+          </Link>
+        )}
+        {status === 'pending-verification' && (
+          <Link
+            to={`/checkout?order=${encodeURIComponent(order.id)}`}
+            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#5b6540] px-4 text-sm font-semibold text-[#5b6540] hover:bg-[#f5f7ea]"
+          >
+            Lihat status pembayaran
           </Link>
         )}
         {verified && (

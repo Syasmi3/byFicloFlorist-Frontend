@@ -5,16 +5,15 @@ import CatalogProductCard from '../components/catalog/CatalogProductCard'
 import FilterSidebar from '../components/catalog/FilterSidebar'
 import Pagination from '../components/catalog/Pagination'
 import { CATALOG_CATEGORIES } from '../data/catalog'
-import { SORT_OPTIONS } from '../data/allProducts'
 import { EMPTY_QUERY, PAGE_SIZE, getProducts } from '../services/productService'
 
 const FILTER_KEYS = ['flowerType', 'occasion', 'color', 'recipient', 'availability']
 
 function SkeletonGrid() {
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-5" aria-hidden="true">
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-[18px]" aria-hidden="true">
       {Array.from({ length: 6 }, (_, i) => (
-        <li key={i} className="h-72 animate-pulse rounded-xl border-2 border-[#F4CBD3] bg-white/70" />
+        <li key={i} className="h-[212px] animate-pulse rounded-lg border border-[#F4CBD3] bg-white/70" />
       ))}
     </ul>
   )
@@ -72,6 +71,13 @@ export default function CatalogPage() {
   const toggleFilter = useCallback((group, value) => {
     setQuery((prev) => {
       const selected = prev[group]
+      if (group === 'availability') {
+        return {
+          ...prev,
+          availability: selected.includes(value) ? [] : [value],
+          page: 1,
+        }
+      }
       return {
         ...prev,
         [group]: selected.includes(value)
@@ -82,8 +88,26 @@ export default function CatalogPage() {
     })
   }, [])
 
-  const setCategory = (category) => setQuery((prev) => ({ ...prev, category, page: 1 }))
+  const setCategory = (category) =>
+    setQuery((prev) => ({
+      ...prev,
+      category,
+      occasion: prev.occasion.filter((value) => value !== 'graduation'),
+      page: 1,
+    }))
   const setSort = (sort) => setQuery((prev) => ({ ...prev, sort, page: 1 }))
+  const setPrice = (key, value) =>
+    setQuery((prev) => ({ ...prev, [key]: value, page: 1 }))
+  const toggleGraduation = () => {
+    setQuery((prev) => ({
+      ...prev,
+      category: 'all',
+      occasion: prev.occasion.includes('graduation')
+        ? prev.occasion.filter((value) => value !== 'graduation')
+        : [...prev.occasion, 'graduation'],
+      page: 1,
+    }))
+  }
 
   const clearAll = () => {
     setSearchText('')
@@ -98,6 +122,7 @@ export default function CatalogPage() {
   const hasActive =
     query.category !== 'all' ||
     query.search !== '' ||
+    Boolean(query.minPrice || query.maxPrice) ||
     FILTER_KEYS.some((key) => query[key].length > 0)
 
   const total = result?.total ?? 0
@@ -106,19 +131,31 @@ export default function CatalogPage() {
   const to = Math.min(query.page * PAGE_SIZE, total)
 
   return (
-    <main className="bg-ivory pb-10">
-      <CatalogHero />
+    <main className="bg-ivory pb-0">
+      <CatalogHero
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        sort={query.sort}
+        onSortChange={setSort}
+      />
 
-      <div className="mx-auto mt-4 max-w-[1188px] px-4 sm:px-6">
-        <nav aria-label="Kategori katalog" className="flex gap-2 overflow-x-auto pb-2">
+      <div
+        className="mx-auto mt-2 w-full max-w-[1188px] px-4 sm:px-6 md:px-[4.5vw] xl:px-0"
+        style={{ width: 'calc(100% + (100vw - 100%))' }}
+      >
+        <nav aria-label="Kategori katalog" className="flex gap-2 overflow-x-auto">
           {CATALOG_CATEGORIES.map((category) => (
             <button
               key={category.key}
               type="button"
               onClick={() => setCategory(category.key)}
-              aria-pressed={query.category === category.key}
-              className={`min-h-8 shrink-0 rounded-full border px-3 text-[11px] font-medium transition sm:min-h-9 sm:px-4 sm:text-xs ${
-                query.category === category.key
+              aria-pressed={
+                query.category === category.key &&
+                !(category.key === 'all' && query.occasion.includes('graduation'))
+              }
+              className={`h-6 shrink-0 rounded-full border px-3 text-[10px] font-medium transition ${
+                query.category === category.key &&
+                !(category.key === 'all' && query.occasion.includes('graduation'))
                   ? 'border-[#4b5232] bg-[#4b5232] text-white'
                   : 'border-[#ebe2d8] bg-white text-[#4b5232] hover:bg-[#f5f7ea]'
               }`}
@@ -126,29 +163,42 @@ export default function CatalogPage() {
               {category.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={toggleGraduation}
+            aria-pressed={query.occasion.includes('graduation')}
+            className={`h-6 shrink-0 rounded-full border px-3 text-[10px] font-medium transition ${
+              query.occasion.includes('graduation')
+                ? 'border-[#4b5232] bg-[#4b5232] text-white'
+                : 'border-[#ebe2d8] bg-white text-[#4b5232] hover:bg-[#f5f7ea]'
+            }`}
+          >
+            Buket Wisuda
+          </button>
         </nav>
 
-        <div className="mt-3 grid gap-4 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-6">
+        <div className="mt-3 grid gap-3 md:grid-cols-[160px_minmax(0,1fr)] md:gap-[18px]">
             <div>
               <button
                 type="button"
                 onClick={() => setFiltersOpen((open) => !open)}
                 aria-expanded={filtersOpen}
                 aria-controls="catalog-filters"
-                className="flex h-10 w-full items-center justify-between rounded-lg border border-[#ebe2d8] bg-white px-3 text-sm font-semibold text-[#4b5232] lg:hidden"
+                className="flex h-8 w-full items-center justify-between rounded-lg border border-[#ebe2d8] bg-white px-3 text-xs font-semibold text-[#4b5232] md:hidden"
               >
-                Filter Options
+                Filter
                 <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
               </button>
               <div
                 id="catalog-filters"
-                className={`${filtersOpen ? 'mt-3 block' : 'hidden'} rounded-xl border border-[#ebe2d8] bg-white p-4 lg:mt-0 lg:block`}
+                className={`${filtersOpen ? 'mt-3 block' : 'hidden'} rounded-xl border border-[#ebe2d8] bg-white p-3 md:mt-0 md:block`}
               >
                 <FilterSidebar
                   query={query}
                   facets={result?.facets ?? {}}
                   onToggle={toggleFilter}
                   onCategory={setCategory}
+                  onPriceChange={setPrice}
                   onClear={clearAll}
                   hasActive={hasActive}
                 />
@@ -156,40 +206,13 @@ export default function CatalogPage() {
             </div>
 
             <section ref={resultsRef} aria-label="Produk katalog" className="scroll-mt-28">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <input
-                    type="search"
-                    value={searchText}
-                    onChange={(event) => setSearchText(event.target.value)}
-                    placeholder="Cari buket, bunga, atau warna..."
-                    aria-label="Cari produk"
-                    className="h-9 w-full rounded-lg border border-[#ebe2d8] bg-white px-3 text-xs outline-none transition focus:border-spring-green focus:ring-2 focus:ring-spring-green/30 sm:w-64"
-                  />
-                  <label className="flex items-center gap-2 text-xs text-[#6b7355]">
-                    <span className="shrink-0">Urutkan:</span>
-                    <select
-                      value={query.sort}
-                      onChange={(event) => setSort(event.target.value)}
-                      className="h-9 w-full rounded-lg border border-[#ebe2d8] bg-white px-3 text-xs text-[#4b5232] outline-none focus:border-spring-green sm:w-auto"
-                    >
-                      {SORT_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              </div>
-
-              <p className="mt-3 text-[11px] text-[#6b7355]" aria-live="polite">
+              <p className="sr-only" aria-live="polite">
                 {status === 'ready'
                   ? `Menampilkan ${from}–${to} dari ${total} produk`
                   : 'Memuat katalog...'}
               </p>
 
-              <div className="mt-5">
+              <div className="mt-0">
                 {status === 'loading' && <SkeletonGrid />}
 
                 {status === 'error' && (
@@ -223,7 +246,7 @@ export default function CatalogPage() {
                 )}
 
                 {status === 'ready' && result.items.length > 0 && (
-                  <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+                  <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-[18px]">
                     {result.items.map((product) => (
                       <li key={product.id}>
                         <CatalogProductCard product={product} />

@@ -13,24 +13,24 @@ function pagesToShow(current, total) {
 export default function Pagination({ page, totalPages, onChange }) {
   if (totalPages <= 1) return null
   const arrow =
-    'flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold text-neutral-800 transition hover:bg-blush disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent'
+    'flex h-6 w-6 items-center justify-center rounded-md border border-[#ebe2d8] bg-white text-sm font-bold text-[#4b5232] transition hover:bg-[#f5f7ea] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white'
 
   return (
-    <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-1 sm:gap-2">
+    <nav aria-label="Pagination" className="mt-5 flex items-center justify-center gap-1">
       <button type="button" className={arrow} disabled={page === 1} onClick={() => onChange(page - 1)} aria-label="Previous page">
         ‹
       </button>
       {pagesToShow(page, totalPages).map((item, index) =>
         item === '…' ? (
-          <span key={`gap-${index}`} className="px-1 text-neutral-500" aria-hidden="true">…</span>
+          <span key={`gap-${index}`} className="px-1 text-xs text-neutral-500" aria-hidden="true">…</span>
         ) : (
           <button
             key={item}
             type="button"
             onClick={() => onChange(item)}
             aria-current={item === page ? 'page' : undefined}
-            className={`h-9 min-w-9 rounded-full px-2 text-sm font-bold transition ${
-              item === page ? 'bg-raspberry text-white' : 'text-neutral-800 hover:bg-blush'
+            className={`h-6 min-w-6 rounded-md border border-[#ebe2d8] px-1 text-xs font-medium transition ${
+              item === page ? 'border-[#4b5232] bg-[#4b5232] text-white' : 'bg-white text-[#2e3222] hover:bg-[#f5f7ea]'
             }`}
           >
             {item}

@@ -62,6 +62,12 @@ export function getCustomerOrders(orders, user) {
 export function getOrderStatus(order, now = Date.now()) {
   if (
     order.status === 'waiting-payment' &&
+    order.paymentStatus === 'pending-verification'
+  ) {
+    return 'pending-verification'
+  }
+  if (
+    order.status === 'waiting-payment' &&
     Date.parse(order.paymentDeadlineAt) <= now
   ) {
     return 'expired'
@@ -84,16 +90,23 @@ export function getOrderNotification(order, now = Date.now()) {
     0,
     Math.floor((Date.parse(order.paymentDeadlineAt) - now) / 1000)
   )
-  const remainingTime = [
-    Math.floor(remainingSeconds / 3600),
-    Math.floor((remainingSeconds % 3600) / 60),
-  ]
-    .map((part) => String(part).padStart(2, '0'))
-    .join(':')
+  const remainingHours = Math.floor(remainingSeconds / 3600)
+  const remainingMinutes = Math.floor((remainingSeconds % 3600) / 60)
+  const remainingTime = remainingHours
+    ? `${remainingHours} jam ${remainingMinutes} menit`
+    : `${remainingMinutes} menit`
+  const productName = order.items[0]?.name
+  const preparationMessage = productName
+    ? `Florist sedang merangkai ${productName}.`
+    : `Florist sedang menyiapkan pesanan ${order.id}.`
   const notifications = {
     'waiting-payment': {
       title: 'Segera selesaikan pembayaran',
       message: `Pesanan ${order.id} akan kedaluwarsa dalam ${remainingTime}.`,
+    },
+    'pending-verification': {
+      title: 'Bukti pembayaran sedang diverifikasi',
+      message: `Admin sedang memeriksa bukti transfer pesanan ${order.id}.`,
     },
     verified: {
       title: 'Struk digital sudah terbit',
@@ -105,11 +118,11 @@ export function getOrderNotification(order, now = Date.now()) {
     },
     processing: {
       title: 'Pesanan sedang disiapkan',
-      message: `Florist sedang menyiapkan pesanan ${order.id}.`,
+      message: preparationMessage,
     },
     preparing: {
       title: 'Pesanan sedang disiapkan',
-      message: `Florist sedang menyiapkan pesanan ${order.id}.`,
+      message: preparationMessage,
     },
     shipped: {
       title: 'Pesanan sedang dikirim',

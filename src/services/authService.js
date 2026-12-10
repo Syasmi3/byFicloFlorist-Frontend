@@ -131,4 +131,27 @@ const realAuth = {
 }
 
 export const authService = USE_MOCK ? mockAuth : realAuth
+
+export function startGoogleAuth() {
+  const configuredUrl = import.meta.env.VITE_GOOGLE_AUTH_URL
+  if (!configuredUrl) {
+    throw new ApiError(
+      'Login Google belum dikonfigurasi. Hubungi tim backend untuk menyiapkan URL OAuth.'
+    )
+  }
+
+  let googleAuthUrl
+  try {
+    googleAuthUrl = new URL(configuredUrl)
+  } catch {
+    throw new ApiError('URL OAuth Google tidak valid.')
+  }
+
+  if (!['http:', 'https:'].includes(googleAuthUrl.protocol)) {
+    throw new ApiError('URL OAuth Google harus menggunakan HTTP atau HTTPS.')
+  }
+
+  window.location.assign(googleAuthUrl.href)
+}
+
 export { OTP_LENGTH }

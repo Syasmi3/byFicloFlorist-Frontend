@@ -1,7 +1,6 @@
 export const FEATURES = {
   quickAdd: true,
-  // Tombol "Sign in with Google": aktifkan setelah OAuth Google tersedia di backend.
-  googleAuth: false,
+  googleAuth: true,
 }
 
 // true  = pakai data & auth tiruan di browser (untuk develop tanpa backend)
