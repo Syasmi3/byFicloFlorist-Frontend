@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import { GradientButton } from '../../components/auth/AuthFields'
@@ -8,31 +8,50 @@ import {
   AdminNotice,
   AdminStatusBadge,
 } from '../../components/admin/AdminOrderUI'
-import { isAdminOrderReceiptAvailable, useAdminOrders } from '../../components/admin/adminOrderStore'
-import { downloadAdminReceiptPdf } from '../../services/adminReceipt'
+import { getAdminReceiptData, downloadAdminReceiptPdf } from '../../services/adminReceipt'
 import { formatRupiah } from '../../utils/format'
 
 export default function AdminOrderReceiptPage() {
   const { id } = useParams()
-  const { orders, storageError } = useAdminOrders()
-  const order = orders.find((candidate) => candidate.id === id)
+  const [order, setOrder] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [downloading, setDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState('')
   const [downloadSuccess, setDownloadSuccess] = useState('')
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setLoadError('')
+    getAdminReceiptData(id)
+      .then((receipt) => {
+        if (active) setOrder(receipt)
+      })
+      .catch((error) => {
+        if (active) setLoadError(error instanceof Error ? error.message : 'Struk gagal dimuat.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [id])
 
   async function handleDownload() {
     setDownloading(true)
     setDownloadError('')
     setDownloadSuccess('')
     try {
-      await downloadAdminReceiptPdf(order)
-      setDownloadSuccess('Struk PDF berhasil dibuat dan diunduh.')
+      await downloadAdminReceiptPdf(id)
+      setDownloadSuccess('Struk PDF berhasil diunduh.')
     } catch (error) {
-      console.error('Unable to generate the admin order receipt PDF.', error)
+      console.error('Unable to download the admin order receipt PDF.', error)
       setDownloadError(
         error instanceof Error
           ? error.message
-          : 'Struk PDF tidak dapat dibuat.'
+          : 'Struk PDF tidak dapat diunduh.'
       )
     } finally {
       setDownloading(false)
@@ -42,26 +61,16 @@ export default function AdminOrderReceiptPage() {
   if (!order) {
     return (
       <div className="space-y-4">
-        <AdminNotice message={storageError || 'Pesanan tidak ditemukan.'} />
+        {loading ? (
+          <p className="text-sm text-neutral-600" role="status">Memuat struk...</p>
+        ) : (
+          <AdminNotice message={loadError || 'Struk tidak ditemukan.'} />
+        )}
         <Link
-          to="/admin/pesanan"
+          to={`/admin/pesanan/${id}`}
           className="inline-flex rounded-full border border-spring-green px-4 py-2 text-sm font-semibold text-brand-green hover:bg-sage"
         >
           Kembali ke Pesanan
-        </Link>
-      </div>
-    )
-  }
-
-  if (!isAdminOrderReceiptAvailable(order)) {
-    return (
-      <div className="space-y-4">
-        <AdminNotice message="Struk tersedia setelah pembayaran pesanan diverifikasi." />
-        <Link
-          to={`/admin/pesanan/${order.id}`}
-          className="inline-flex rounded-full border border-spring-green px-4 py-2 text-sm font-semibold text-brand-green hover:bg-sage"
-        >
-          Kembali ke Detail Pesanan
         </Link>
       </div>
     )
@@ -72,7 +81,7 @@ export default function AdminOrderReceiptPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Link
-            to={`/admin/pesanan/${order.id}`}
+            to={`/admin/pesanan/${id}`}
             className="text-sm font-semibold text-brand-green hover:text-raspberry hover:underline"
           >
             ← Detail Pesanan
@@ -88,7 +97,7 @@ export default function AdminOrderReceiptPage() {
         <AdminStatusBadge status="Terbit" />
       </header>
 
-      <AdminNotice message={storageError} />
+      <AdminNotice message={loadError} />
       <AdminNotice message={downloadError} />
       <AdminNotice message={downloadSuccess} tone="success" />
 
@@ -203,7 +212,7 @@ export default function AdminOrderReceiptPage() {
               </GradientButton>
             </div>
             <Link
-              to={`/admin/pesanan/${order.id}`}
+              to={`/admin/pesanan/${id}`}
               className="mt-3 flex h-11 w-full items-center justify-center rounded-xl border border-spring-green px-4 text-sm font-semibold text-brand-green transition hover:bg-sage"
             >
               Kembali ke Detail Pesanan

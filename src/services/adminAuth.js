@@ -1,9 +1,10 @@
-export const DEMO_ADMIN_EMAIL = 'admin@ficlo.test'
-export const DEMO_ADMIN_PASSWORD = 'FicloAdmin123!'
+import api, { toApiError } from './api'
 
-export function verifyAdminCredentials(email, password) {
-  return (
-    email.trim().toLowerCase() === DEMO_ADMIN_EMAIL &&
-    password === DEMO_ADMIN_PASSWORD
-  )
+export async function loginAdmin(credentials) {
+  try {
+    const { data } = await api.post('/auth/admin/login', credentials)
+    return data.data ?? data
+  } catch (error) {
+    throw toApiError(error)
+  }
 }

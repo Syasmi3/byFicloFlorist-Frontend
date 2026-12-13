@@ -1,119 +1,99 @@
-import { useState } from 'react'
-import { adminOrdersMock } from '../../data/adminMock'
+import { useCallback, useState } from 'react'
+import {
+  completeAdminOrder,
+  getAdminOrder,
+  getAdminOrders,
+  rejectAdminOrder,
+  shipAdminOrder,
+  verifyAdminOrder,
+} from '../../services/adminOrderService'
 import { AdminOrdersContext } from './adminOrderStore'
 
-const ADMIN_ORDERS_KEY = 'ficlo_admin_orders_v1'
-
-const allowedTransitions = {
-  'Menunggu Verifikasi': ['Diproses', 'Ditolak'],
-  Diproses: ['Dikirim'],
-  Dikirim: ['Selesai'],
-}
-
-function readOrders() {
-  try {
-    const stored = window.localStorage.getItem(ADMIN_ORDERS_KEY)
-    if (!stored) return { orders: adminOrdersMock, error: '' }
-
-    const parsed = JSON.parse(stored)
-    if (
-      !Array.isArray(parsed) ||
-      parsed.some(
-        (order) =>
-          !order ||
-          typeof order.id !== 'string' ||
-          typeof order.status !== 'string' ||
-          !Array.isArray(order.history)
-      )
-    ) {
-      throw new Error('Stored order data has an invalid shape.')
-    }
-
-    return { orders: parsed, error: '' }
-  } catch (error) {
-    console.error('Unable to read demo admin orders from local storage.', error)
-    return {
-      orders: [],
-      error: 'Data pesanan demo tidak dapat dibaca dari penyimpanan browser.',
-    }
-  }
-}
-
-function getTimestamp() {
-  return `${new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Asia/Jakarta',
-  }).format(new Date())} WIB`
-}
-
 export function AdminOrdersProvider({ children }) {
-  const [initialState] = useState(readOrders)
-  const [orders, setOrders] = useState(initialState.orders)
-  const [storageError, setStorageError] = useState(initialState.error)
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(0)
+  const [counts, setCounts] = useState({})
+  const [selectedOrder, setSelectedOrder] = useState(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState('')
 
-  function transitionOrder(orderId, nextStatus, details = {}) {
-    if (storageError) throw new Error(storageError)
-
-    const order = orders.find((candidate) => candidate.id === orderId)
-    if (!order) throw new Error('Pesanan tidak ditemukan.')
-
-    if (!allowedTransitions[order.status]?.includes(nextStatus)) {
-      throw new Error(`Pesanan tidak dapat diubah dari ${order.status} ke ${nextStatus}.`)
-    }
-
-    const reason = details.reason?.trim()
-    const courierNote = details.courierNote?.trim()
-    if (nextStatus === 'Ditolak' && !reason) {
-      throw new Error('Alasan penolakan wajib diisi.')
-    }
-    if (nextStatus === 'Dikirim' && !courierNote) {
-      throw new Error('Catatan kurir wajib diisi sebelum pesanan dikirim.')
-    }
-
-    const timestamp = getTimestamp()
-    const actionByStatus = {
-      Diproses: 'Pembayaran diverifikasi',
-      Ditolak: 'Pembayaran ditolak',
-      Dikirim: 'Pesanan diserahkan ke kurir',
-      Selesai: 'Pesanan ditandai selesai',
-    }
-    const historyEntry = {
-      status: nextStatus,
-      date: timestamp,
-      action: actionByStatus[nextStatus],
-      actor: 'Admin by.Ficlo',
-      ...(nextStatus === 'Ditolak' ? { note: reason } : {}),
-      ...(nextStatus === 'Dikirim' ? { note: courierNote } : {}),
-    }
-    const updatedOrder = {
-      ...order,
-      status: nextStatus,
-      action: 'Detail',
-      history: [...order.history, historyEntry],
-      ...(nextStatus === 'Diproses' ? { verifiedAt: timestamp } : {}),
-      ...(nextStatus === 'Ditolak' ? { rejectionReason: reason } : {}),
-      ...(nextStatus === 'Dikirim' ? { courierNote } : {}),
-      ...(nextStatus === 'Selesai' ? { completedAt: timestamp } : {}),
-    }
-    const nextOrders = orders.map((candidate) =>
-      candidate.id === orderId ? updatedOrder : candidate
-    )
-
+  const loadOrders = useCallback(async (params) => {
+    setLoading(true)
+    setError('')
     try {
-      window.localStorage.setItem(ADMIN_ORDERS_KEY, JSON.stringify(nextOrders))
-    } catch (error) {
-      console.error('Unable to save demo admin order changes.', error)
-      throw new Error('Perubahan pesanan tidak dapat disimpan di browser.')
+      const result = await getAdminOrders(params)
+      setOrders(result.items)
+      setTotal(Number(result.total) || 0)
+      setPage(Number(result.page) || Number(params.page) || 1)
+      setPageSize(Number(result.pageSize) || result.items.length)
+      setCounts(result.counts ?? {})
+      return result
+    } catch (requestError) {
+      setError(requestError.message)
+      return null
+    } finally {
+      setLoading(false)
     }
+  }, [])
 
-    setOrders(nextOrders)
-    setStorageError('')
+  const loadOrder = useCallback(async (id) => {
+    setDetailLoading(true)
+    setDetailError('')
+    try {
+      const order = await getAdminOrder(id)
+      setSelectedOrder(order)
+      return order
+    } catch (requestError) {
+      setSelectedOrder(null)
+      setDetailError(requestError.message)
+      return null
+    } finally {
+      setDetailLoading(false)
+    }
+  }, [])
+
+  const transitionOrder = useCallback(async (id, nextStatus, details = {}) => {
+    const operation = {
+      Diproses: () => verifyAdminOrder(id),
+      Ditolak: () => rejectAdminOrder(id, details),
+      Dikirim: () => shipAdminOrder(id, details.courierNote),
+      Selesai: () => completeAdminOrder(id),
+    }[nextStatus]
+
+    if (!operation) throw new Error('Tindakan status pesanan tidak dikenal.')
+
+    const updatedOrder = await operation()
+    setSelectedOrder(updatedOrder)
+    setOrders((current) =>
+      current.map((order) =>
+        order.resourceId === updatedOrder.resourceId ? updatedOrder : order
+      )
+    )
     return updatedOrder
-  }
+  }, [])
 
   return (
-    <AdminOrdersContext.Provider value={{ orders, storageError, transitionOrder }}>
+    <AdminOrdersContext.Provider
+      value={{
+        orders,
+        loading,
+        error,
+        total,
+        page,
+        pageSize,
+        counts,
+        selectedOrder,
+        detailLoading,
+        detailError,
+        loadOrders,
+        loadOrder,
+        transitionOrder,
+      }}
+    >
       {children}
     </AdminOrdersContext.Provider>
   )

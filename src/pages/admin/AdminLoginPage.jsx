@@ -9,35 +9,36 @@ import {
 } from '../../components/auth/AuthFields'
 import { useAuth } from '../../context/AuthContext'
 import {
-  DEMO_ADMIN_EMAIL,
-  DEMO_ADMIN_PASSWORD,
-  verifyAdminCredentials,
+  loginAdmin,
 } from '../../services/adminAuth'
 
 export default function AdminLoginPage() {
   const navigate = useNavigate()
   const { login } = useAuth()
   const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  function handleLogin(event) {
+  async function handleLogin(event) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const email = String(formData.get('email') ?? '')
     const password = String(formData.get('password') ?? '')
 
-    if (!verifyAdminCredentials(email, password)) {
-      setMessage('Email atau kata sandi akun demo tidak sesuai.')
-      return
+    setLoading(true)
+    setMessage('')
+    try {
+      const session = await loginAdmin({ email, password })
+      if (!session?.token || session.user?.role !== 'admin') {
+        setMessage('Akun ini tidak memiliki akses admin.')
+        return
+      }
+      login(session, formData.get('remember') === 'on')
+      navigate('/admin/dashboard', { replace: true })
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Login admin gagal.')
+    } finally {
+      setLoading(false)
     }
-
-    login(
-      {
-        token: `demo-admin-${Date.now()}`,
-        user: { id: 'demo-admin', email: DEMO_ADMIN_EMAIL, role: 'admin' },
-      },
-      formData.get('remember') === 'on'
-    )
-    navigate('/admin/dashboard', { replace: true })
   }
 
   return (
@@ -72,12 +73,9 @@ export default function AdminLoginPage() {
           Masuk untuk mengelola katalog dan informasi produk by.Ficlo.
         </p>
 
-        <div className="mt-6 rounded-xl border border-leaf bg-sage px-4 py-3 text-xs leading-relaxed text-brand-green">
-          <p className="font-semibold">Akun demo untuk uji coba</p>
-          <p className="mt-1">Email: {DEMO_ADMIN_EMAIL}</p>
-          <p>Kata sandi: {DEMO_ADMIN_PASSWORD}</p>
+        <div className="mt-6">
+          <FormAlert message={message} />
         </div>
-        <FormAlert message={message} />
 
         <form onSubmit={handleLogin} className="mt-5">
           <TextField
@@ -100,7 +98,7 @@ export default function AdminLoginPage() {
             Ingat saya
           </label>
           <div className="mt-5">
-            <GradientButton>
+            <GradientButton loading={loading} loadingText="Memeriksa akun...">
               Masuk Sebagai Admin
             </GradientButton>
           </div>

@@ -12,7 +12,6 @@ import reportsIcon from '../assets/admin/53f3f.svg'
 import settingsIcon from '../assets/admin/d8cf7.svg'
 import logoutIcon from '../assets/admin/77ab8.svg'
 import { useAuth } from '../context/AuthContext'
-import { adminDashboardMock } from '../data/adminMock'
 
 const mainNavigation = [
   { label: 'Dashboard', to: '/admin/dashboard', icon: dashboardIcon },
@@ -130,21 +129,15 @@ export default function AdminLayout() {
                 className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-moss bg-white text-neutral-500 transition hover:bg-sage"
               >
                 <img src={notificationIcon} alt="" className="h-5 w-5" />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-raspberry" />
               </button>
               {notificationsOpen && (
                 <section className="absolute right-0 top-12 z-20 w-[min(360px,calc(100vw-32px))] overflow-hidden rounded-2xl border border-moss bg-white shadow-lg">
                   <h2 className="border-b border-moss px-4 py-3 font-display font-bold italic text-raspberry">
                     Notifikasi
                   </h2>
-                  <ul className="max-h-80 divide-y divide-moss overflow-y-auto">
-                    {adminDashboardMock.notifications.slice(0, 3).map((notification) => (
-                      <li key={notification.id} className="px-4 py-3">
-                        <p className="text-sm font-bold text-brand-green">{notification.title}</p>
-                        <p className="mt-1 text-xs text-neutral-600">{notification.detail}</p>
-                      </li>
-                    ))}
-                  </ul>
+                  <p className="px-4 py-6 text-sm text-neutral-600">
+                    Notifikasi admin belum tersedia.
+                  </p>
                 </section>
               )}
             </div>

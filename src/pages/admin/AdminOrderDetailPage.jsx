@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { FormAlert, GradientButton } from '../../components/auth/AuthFields'
 import {
@@ -8,42 +8,32 @@ import {
   AdminStatusBadge,
 } from '../../components/admin/AdminOrderUI'
 import { isAdminOrderReceiptAvailable, useAdminOrders } from '../../components/admin/adminOrderStore'
+import { getOrderPaymentProof } from '../../services/adminOrderService'
 import { formatRupiah } from '../../utils/format'
 
-function getErrorMessage(error) {
-  return error instanceof Error ? error.message : 'Perubahan pesanan gagal disimpan.'
-}
-
-function PaymentProof({ proof, totalAmount }) {
+function PaymentProof({ proof, loading, error }) {
+  if (loading) {
+    return <p className="text-sm text-neutral-600">Memuat bukti pembayaran...</p>
+  }
+  if (error) return <AdminNotice message={error} />
   if (!proof) {
     return (
       <div className="rounded-xl bg-ivory px-4 py-5 text-sm text-neutral-600">
-        Bukti pembayaran belum diunggah.
+        Bukti pembayaran belum tersedia.
       </div>
     )
   }
 
   return (
-    <div className="rounded-xl border border-moss bg-ivory p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-moss pb-3">
-        <div>
-          <p className="text-sm font-bold text-brand-green">Transfer bank · demo</p>
-          <p className="mt-1 break-all text-xs text-neutral-600">{proof.filename}</p>
-        </div>
-        <span className="rounded-full bg-sage px-3 py-1 text-[11px] font-semibold text-brand-green">
-          Bukti contoh
-        </span>
-      </div>
-      <dl className="mt-2">
-        <AdminInfoRow label="Nama pengirim" value={proof.payerName} />
-        <AdminInfoRow label="Rekening tujuan" value={proof.destination} />
-        <AdminInfoRow label="Diunggah" value={proof.uploadedAt} />
-        <AdminInfoRow label="Nominal bukti" value={formatRupiah(proof.amount)} strong />
-      </dl>
-      {proof.amount !== totalAmount && (
-        <p className="mt-2 rounded-lg bg-blush px-3 py-2 text-xs font-medium text-raspberry">
-          Nominal bukti berbeda dari total pesanan.
-        </p>
+    <div className="overflow-hidden rounded-xl border border-moss bg-ivory p-2">
+      {proof.type === 'application/pdf' ? (
+        <iframe title="Bukti pembayaran" src={proof.url} className="h-[520px] w-full rounded-lg" />
+      ) : proof.type.startsWith('image/') ? (
+        <img src={proof.url} alt="Bukti pembayaran" className="mx-auto max-h-[520px] max-w-full rounded-lg object-contain" />
+      ) : (
+        <a href={proof.url} target="_blank" rel="noreferrer" className="p-3 text-sm font-semibold text-brand-green underline">
+          Buka bukti pembayaran
+        </a>
       )}
     </div>
   )
@@ -51,32 +41,82 @@ function PaymentProof({ proof, totalAmount }) {
 
 export default function AdminOrderDetailPage() {
   const { id } = useParams()
-  const { orders, storageError, transitionOrder } = useAdminOrders()
-  const order = orders.find((candidate) => candidate.id === id)
+  const {
+    selectedOrder,
+    detailLoading,
+    detailError,
+    loadOrder,
+    transitionOrder,
+  } = useAdminOrders()
+  const order = selectedOrder?.resourceId === id ? selectedOrder : null
   const [actionError, setActionError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+  const [actionLoading, setActionLoading] = useState(false)
   const [rejectionOpen, setRejectionOpen] = useState(false)
-  const [rejectionReason, setRejectionReason] = useState('')
+  const [reasonCode, setReasonCode] = useState('amount_mismatch')
+  const [rejectionNote, setRejectionNote] = useState('')
   const [courierNote, setCourierNote] = useState('')
+  const [proof, setProof] = useState(null)
+  const [proofLoading, setProofLoading] = useState(false)
+  const [proofError, setProofError] = useState('')
 
-  function applyTransition(nextStatus, details = {}) {
+  useEffect(() => {
+    let active = true
+    let proofUrl
+
+    async function loadOrderAndProof() {
+      setProof(null)
+      setProofError('')
+      setProofLoading(false)
+      const currentOrder = await loadOrder(id)
+      if (!active || !currentOrder) return
+      if (!['Menunggu Verifikasi', 'Diproses', 'Dikirim', 'Selesai', 'Ditolak'].includes(currentOrder.status)) return
+
+      setProofLoading(true)
+      try {
+        const blob = await getOrderPaymentProof(currentOrder.resourceId)
+        if (!active) return
+        proofUrl = URL.createObjectURL(blob)
+        setProof({ url: proofUrl, type: blob.type })
+      } catch (error) {
+        if (active) setProofError(error instanceof Error ? error.message : 'Bukti pembayaran gagal dimuat.')
+      } finally {
+        if (active) setProofLoading(false)
+      }
+    }
+
+    loadOrderAndProof()
+    return () => {
+      active = false
+      if (proofUrl) URL.revokeObjectURL(proofUrl)
+    }
+  }, [id, loadOrder])
+
+  async function applyTransition(nextStatus, details = {}) {
     setActionError('')
     setSuccessMessage('')
+    setActionLoading(true)
     try {
-      transitionOrder(id, nextStatus, details)
+      await transitionOrder(id, nextStatus, details)
       setSuccessMessage(`Status pesanan berhasil diubah menjadi ${nextStatus}.`)
       setRejectionOpen(false)
-      setRejectionReason('')
+      setRejectionNote('')
       setCourierNote('')
     } catch (error) {
-      setActionError(getErrorMessage(error))
+      setActionError(error instanceof Error ? error.message : 'Perubahan pesanan gagal.')
+    } finally {
+      setActionLoading(false)
     }
   }
 
   if (!order) {
     return (
       <div className="space-y-4">
-        <AdminNotice message={storageError || 'Pesanan tidak ditemukan.'} />
+        {detailLoading ? (
+          <p className="text-sm text-neutral-600" role="status">Memuat detail pesanan...</p>
+        ) : (
+          <AdminNotice message={detailError || 'Pesanan tidak ditemukan.'} />
+        )}
         <Link
           to="/admin/pesanan"
           className="inline-flex rounded-full border border-spring-green px-4 py-2 text-sm font-semibold text-brand-green hover:bg-sage"
@@ -109,7 +149,6 @@ export default function AdminOrderDetailPage() {
         <AdminStatusBadge status={order.status} />
       </header>
 
-      <AdminNotice message={storageError} />
       <AdminNotice message={actionError} />
       <AdminNotice message={successMessage} tone="success" />
 
@@ -159,11 +198,12 @@ export default function AdminOrderDetailPage() {
 
           <AdminCard
             title="Bukti pembayaran"
-            description="Pratinjau ini menggunakan data pembayaran contoh."
+            description="Pratinjau bukti pembayaran yang diunggah pelanggan."
           >
             <PaymentProof
-              proof={order.paymentProof}
-              totalAmount={order.totalAmount}
+              proof={proof}
+              loading={proofLoading}
+              error={proofError}
             />
           </AdminCard>
 
@@ -233,6 +273,8 @@ export default function AdminOrderDetailPage() {
                   </p>
                   <GradientButton
                     type="button"
+                    loading={actionLoading}
+                    loadingText="Memverifikasi..."
                     onClick={() => applyTransition('Diproses')}
                   >
                     Verifikasi Pembayaran
@@ -273,7 +315,9 @@ export default function AdminOrderDetailPage() {
                     rows={3}
                     className="w-full resize-y rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-spring-green focus:ring-2 focus:ring-spring-green/30"
                   />
-                  <GradientButton type="submit">Ubah ke Dikirim</GradientButton>
+                  <GradientButton type="submit" loading={actionLoading} loadingText="Memperbarui...">
+                    Ubah ke Dikirim
+                  </GradientButton>
                 </form>
               )}
 
@@ -284,6 +328,8 @@ export default function AdminOrderDetailPage() {
                   </p>
                   <GradientButton
                     type="button"
+                    loading={actionLoading}
+                    loadingText="Memperbarui..."
                     onClick={() => applyTransition('Selesai')}
                   >
                     Tandai Selesai
@@ -293,7 +339,7 @@ export default function AdminOrderDetailPage() {
 
               {receiptAvailable && (
                 <Link
-                  to={`/admin/pesanan/${order.id}/struk`}
+                  to={`/admin/pesanan/${order.resourceId || order.id}/struk`}
                   className="flex h-11 w-full items-center justify-center rounded-xl border border-spring-green px-4 text-sm font-semibold text-brand-green transition hover:bg-sage"
                 >
                   Lihat Struk Digital
@@ -338,23 +384,40 @@ export default function AdminOrderDetailPage() {
               className="mt-4 space-y-4"
               onSubmit={(event) => {
                 event.preventDefault()
-                applyTransition('Ditolak', { reason: rejectionReason })
+                applyTransition('Ditolak', { reasonCode, note: rejectionNote })
               }}
             >
+              <label
+                htmlFor="rejection-reason-code"
+                className="block text-sm font-semibold text-neutral-800"
+              >
+                Kode alasan <span className="text-raspberry">*</span>
+              </label>
+              <select
+                id="rejection-reason-code"
+                required
+                value={reasonCode}
+                onChange={(event) => setReasonCode(event.target.value)}
+                className="h-11 w-full rounded-xl border border-neutral-300 bg-white px-4 text-sm text-neutral-900 outline-none focus:border-spring-green focus:ring-2 focus:ring-spring-green/30"
+              >
+                <option value="amount_mismatch">Nominal tidak sesuai</option>
+                <option value="unreadable">Bukti tidak terbaca</option>
+                <option value="wrong_account">Rekening tujuan salah</option>
+                <option value="invalid">Bukti tidak valid</option>
+                <option value="other">Lainnya</option>
+              </select>
               <label
                 htmlFor="rejection-reason"
                 className="block text-sm font-semibold text-neutral-800"
               >
-                Alasan penolakan <span className="text-raspberry">*</span>
+                Catatan
               </label>
               <textarea
                 id="rejection-reason"
-                required
                 autoFocus
-                minLength={3}
-                value={rejectionReason}
-                onChange={(event) => setRejectionReason(event.target.value)}
-                placeholder="Contoh: nominal transfer tidak sesuai"
+                value={rejectionNote}
+                onChange={(event) => setRejectionNote(event.target.value)}
+                placeholder="Catatan tambahan"
                 rows={4}
                 className="w-full resize-y rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-spring-green focus:ring-2 focus:ring-spring-green/30"
               />
@@ -369,10 +432,10 @@ export default function AdminOrderDetailPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={!rejectionReason.trim()}
+                  disabled={actionLoading}
                   className="h-11 rounded-xl bg-raspberry px-5 text-sm font-semibold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Tolak Pesanan
+                  {actionLoading ? 'Mengirim...' : 'Tolak Pesanan'}
                 </button>
               </div>
             </form>

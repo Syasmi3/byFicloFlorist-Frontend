@@ -13,6 +13,7 @@ export function useAdminOrders() {
 export function isAdminOrderReceiptAvailable(order) {
   return Boolean(
     order?.verifiedAt ||
-      ['Diproses', 'Dikirim', 'Selesai'].includes(order?.status)
+      ['Diproses', 'Dikirim', 'Selesai'].includes(order?.status) ||
+      ['verified', 'payment-verified'].includes(order?.paymentStatus)
   )
 }

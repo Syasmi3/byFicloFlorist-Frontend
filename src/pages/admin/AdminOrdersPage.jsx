@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AdminCard,
@@ -19,28 +19,35 @@ const orderStatuses = [
   'Kedaluwarsa',
 ]
 
-function getOrderDate(order) {
-  const date = Date.parse(order.createdAt)
-  return Number.isNaN(date) ? 0 : date
-}
-
 export default function AdminOrdersPage() {
-  const { orders, storageError } = useAdminOrders()
+  const {
+    orders,
+    loading,
+    error,
+    total,
+    page,
+    pageSize,
+    counts,
+    loadOrders,
+  } = useAdminOrders()
   const [activeStatus, setActiveStatus] = useState('Semua')
   const [search, setSearch] = useState('')
+  const [requestedPage, setRequestedPage] = useState(1)
 
-  const visibleOrders = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('id-ID')
-    return [...orders]
-      .filter((order) => activeStatus === 'Semua' || order.status === activeStatus)
-      .filter(
-        (order) =>
-          !query ||
-          order.id.toLocaleLowerCase('id-ID').includes(query) ||
-          order.customer.toLocaleLowerCase('id-ID').includes(query)
-      )
-      .sort((first, second) => getOrderDate(second) - getOrderDate(first))
-  }, [activeStatus, orders, search])
+  useEffect(() => {
+    loadOrders({
+      ...(activeStatus !== 'Semua' ? { status: activeStatus } : {}),
+      ...(search.trim() ? { q: search.trim() } : {}),
+      page: requestedPage,
+    })
+  }, [activeStatus, loadOrders, requestedPage, search])
+
+  function changeStatus(status) {
+    setActiveStatus(status)
+    setRequestedPage(1)
+  }
+
+  const pageCount = pageSize ? Math.ceil(total / pageSize) : 1
 
   return (
     <div className="space-y-5">
@@ -57,11 +64,11 @@ export default function AdminOrdersPage() {
           </p>
         </div>
         <p className="rounded-full bg-sage px-4 py-2 text-xs font-semibold text-brand-green">
-          {visibleOrders.length} pesanan contoh
+          {total} pesanan
         </p>
       </header>
 
-      <AdminNotice message={storageError} />
+      <AdminNotice message={error} />
 
       <AdminCard className="p-3 sm:p-5">
         <div
@@ -70,10 +77,7 @@ export default function AdminOrdersPage() {
           role="tablist"
         >
           {orderStatuses.map((status) => {
-            const count =
-              status === 'Semua'
-                ? orders.length
-                : orders.filter((order) => order.status === status).length
+            const count = status === 'Semua' ? total : Number(counts[status] ?? 0)
             const selected = activeStatus === status
 
             return (
@@ -82,7 +86,7 @@ export default function AdminOrdersPage() {
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                onClick={() => setActiveStatus(status)}
+                onClick={() => changeStatus(status)}
                 className={`shrink-0 rounded-full px-3 py-2 text-xs font-semibold transition ${
                   selected
                     ? 'bg-spring-green text-white'
@@ -121,8 +125,13 @@ export default function AdminOrdersPage() {
         </label>
 
         <p className="mt-4 text-xs text-neutral-600" aria-live="polite">
-          Menampilkan {visibleOrders.length} dari {orders.length} data contoh
+          Menampilkan {orders.length} dari {total} pesanan
         </p>
+        {loading && (
+          <p className="mt-3 text-sm text-neutral-600" role="status">
+            Memuat pesanan...
+          </p>
+        )}
 
         <div className="mt-2 hidden overflow-hidden rounded-xl border border-moss lg:block">
           <table className="w-full table-fixed text-left text-sm">
@@ -137,11 +146,11 @@ export default function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-moss bg-white">
-              {visibleOrders.map((order) => (
+              {orders.map((order) => (
                 <tr key={order.id} className="hover:bg-ivory/70">
                   <td className="break-all px-4 py-3">
                     <Link
-                      to={`/admin/pesanan/${order.id}`}
+                      to={`/admin/pesanan/${order.resourceId || order.id}`}
                       className="font-semibold text-brand-green hover:text-raspberry hover:underline"
                     >
                       {order.id}
@@ -160,7 +169,7 @@ export default function AdminOrdersPage() {
               ))}
             </tbody>
           </table>
-          {visibleOrders.length === 0 && (
+          {!loading && orders.length === 0 && (
             <p className="px-4 py-10 text-center text-sm text-neutral-600">
               Tidak ada pesanan yang cocok dengan pencarian atau status ini.
             </p>
@@ -168,10 +177,10 @@ export default function AdminOrdersPage() {
         </div>
 
         <div className="mt-2 space-y-3 lg:hidden">
-          {visibleOrders.map((order) => (
+          {orders.map((order) => (
             <Link
               key={order.id}
-              to={`/admin/pesanan/${order.id}`}
+              to={`/admin/pesanan/${order.resourceId || order.id}`}
               className="block rounded-xl border border-moss bg-white p-3 transition hover:border-spring-green focus-visible:outline-2 focus-visible:outline-spring-green sm:p-4"
             >
               <div className="flex min-w-0 items-start justify-between gap-2">
@@ -196,12 +205,35 @@ export default function AdminOrdersPage() {
               </div>
             </Link>
           ))}
-          {visibleOrders.length === 0 && (
+          {!loading && orders.length === 0 && (
             <p className="rounded-xl bg-ivory px-4 py-10 text-center text-sm text-neutral-600">
               Tidak ada pesanan yang cocok dengan pencarian atau status ini.
             </p>
           )}
         </div>
+        {pageCount > 1 && (
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              disabled={page <= 1 || loading}
+              onClick={() => setRequestedPage((current) => Math.max(1, current - 1))}
+              className="rounded-full border border-spring-green px-4 py-2 text-sm font-semibold text-brand-green disabled:opacity-50"
+            >
+              Sebelumnya
+            </button>
+            <span className="text-sm text-neutral-600">
+              Halaman {page} dari {pageCount}
+            </span>
+            <button
+              type="button"
+              disabled={page >= pageCount || loading}
+              onClick={() => setRequestedPage((current) => Math.min(pageCount, current + 1))}
+              className="rounded-full border border-spring-green px-4 py-2 text-sm font-semibold text-brand-green disabled:opacity-50"
+            >
+              Berikutnya
+            </button>
+          </div>
+        )}
       </AdminCard>
     </div>
   )
