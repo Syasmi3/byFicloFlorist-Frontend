@@ -9,6 +9,8 @@ import orderIcon from '../../assets/admin/ef85d.svg'
 import bestSellerIcon from '../../assets/admin/aac1b.svg'
 import lowStockIcon from '../../assets/admin/45728.svg'
 import salesChart from '../../assets/admin/1eb2d.svg'
+import { AdminNotice, AdminStatusBadge } from '../../components/admin/AdminOrderUI'
+import { useAdminOrders } from '../../components/admin/adminOrderStore'
 import { adminDashboardMock } from '../../data/adminMock'
 
 function getTodayLabel() {
@@ -29,19 +31,12 @@ const summaryCardStyles = [
   'border-leaf/50 bg-moss',
 ]
 
-function getStatusBadgeClass(status) {
-  if (status === 'Menunggu Verifikasi' || status === 'Ditolak') {
-    return 'bg-blush text-raspberry'
-  }
-  if (status === 'Dikirim') {
-    return 'bg-moss text-brand-green'
-  }
-  return 'bg-sage text-brand-green'
-}
-
 export default function AdminDashboardPage() {
+  const { orders, storageError } = useAdminOrders()
+
   return (
     <>
+      <AdminNotice message={storageError} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl italic text-raspberry">Dashboard</h1>
@@ -89,7 +84,7 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
           <ul className="mt-3 divide-y divide-moss">
-            {adminDashboardMock.orders.map((order) => (
+            {orders.slice(0, adminDashboardMock.orders.length).map((order) => (
               <li key={order.id} className="grid min-w-0 grid-cols-[32px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 sm:grid-cols-[38px_minmax(0,1fr)_auto_auto_auto]">
                 <span className="row-span-4 flex h-8 w-8 items-center justify-center rounded-xl bg-blush sm:row-span-1">
                   <img src={orderIcon} alt="" className="h-5 w-5" />
@@ -99,11 +94,9 @@ export default function AdminDashboardPage() {
                   <p className="mt-1 truncate text-xs text-neutral-600">{order.product} · {order.date}</p>
                 </div>
                 <p className="text-sm font-semibold text-neutral-700">{order.amount}</p>
-                <span className={`w-fit rounded-full px-3 py-1.5 text-[10px] font-medium ${getStatusBadgeClass(order.status)}`}>
-                  {order.status}
-                </span>
+                <AdminStatusBadge status={order.status} />
                 <Link
-                  to="/admin/pesanan"
+                  to={`/admin/pesanan/${order.id}`}
                   className={`w-fit rounded-full px-3 py-1.5 text-xs font-semibold transition hover:brightness-95 ${
                     order.action === 'Periksa'
                       ? 'bg-raspberry text-white'

@@ -1,9 +1,13 @@
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { AdminOrdersProvider } from '../components/admin/AdminOrdersContext'
 import { useAuth } from '../context/AuthContext'
 import AdminLayout from '../layouts/AdminLayout'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage'
 import AdminForbiddenPage from '../pages/admin/AdminForbiddenPage'
 import AdminLoginPage from '../pages/admin/AdminLoginPage'
+import AdminOrderDetailPage from '../pages/admin/AdminOrderDetailPage'
+import AdminOrderReceiptPage from '../pages/admin/AdminOrderReceiptPage'
+import AdminOrdersPage from '../pages/admin/AdminOrdersPage'
 
 function AdminRoute() {
   const { isAuthenticated, user } = useAuth()
@@ -37,9 +41,12 @@ export default function AdminRoutes() {
     <Routes>
       <Route path="login" element={<AdminLoginPage />} />
       <Route element={<AdminRoute />}>
-        <Route element={<AdminLayout />}>
+        <Route element={<AdminOrdersProvider><AdminLayout /></AdminOrdersProvider>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<AdminDashboardPage />} />
+          <Route path="pesanan" element={<AdminOrdersPage />} />
+          <Route path="pesanan/:id/struk" element={<AdminOrderReceiptPage />} />
+          <Route path="pesanan/:id" element={<AdminOrderDetailPage />} />
           <Route path="*" element={<AdminPageComingSoon />} />
         </Route>
       </Route>
