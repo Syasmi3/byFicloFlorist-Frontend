@@ -1,0 +1,61 @@
+# Gap kontrak frontend-backend — Tahap A
+
+Ringkasan API yang tersedia tidak merinci semua field di dalam beberapa objek
+respons admin. Frontend sudah memanggil endpoint yang didokumentasikan, tetapi
+pemetaan di bawah perlu dikonfirmasi terhadap contoh respons backend sebelum
+dianggap sebagai kontrak tetap.
+
+## Dashboard admin
+
+`GET /admin/overview` mencantumkan `today`, `cutoffHour`, `cards`,
+`recentOrders`, `topProducts`, `salesRecap`, dan `lowStock`, tetapi tidak
+mencantumkan bentuk item atau field turunannya. Frontend saat ini mengharapkan:
+
+- kartu: `label`, `value`/`total`/`amount`, `note`/`description`;
+- pesanan terbaru: bentuk pesanan yang sama dengan daftar admin;
+- produk terlaris: `name`/`productName`, `sold`/`quantitySold`,
+  `revenue`/`totalRevenue`;
+- stok menipis: `name`/`productName`, `stock`/`availableStock`,
+  `minimum`/`minStock`;
+- rekap penjualan: nilai primitif pada objek `salesRecap`.
+
+Tanpa skema rinci `salesRecap`, grafik contoh lama tidak dapat diganti dengan
+grafik akurat; halaman menampilkan nilai primitif yang tersedia saja.
+
+## Pesanan admin
+
+`GET /admin/orders` mendokumentasikan query `status`, `q`, `from`, `to`,
+`page`, `limit` dan respons berisi `items`, `total`, `page`, `pageSize`,
+`counts`, `cards`, tetapi tidak mencantumkan:
+
+- nilai enum wire untuk query `status` atau bentuk key di `counts`;
+- field identitas pesanan (ID UUID versus nomor pesanan yang ditampilkan);
+- nama field pelanggan, produk, tanggal, status, dan total di item daftar;
+- ukuran halaman default atau batas maksimum `limit`.
+
+`GET /admin/orders/:id` hanya dijelaskan sebagai detail pesanan admin, bersama
+`cutoffHour` dan `rejectReasons`. Nama field detail yang diperlukan UI belum
+dirinci: kontak/alamat pelanggan, item/varian/jumlah/harga, komponen biaya,
+metode pembayaran, waktu, riwayat status, catatan penolakan, dan indikator
+ketersediaan bukti. Pemetaan frontend saat ini menggunakan nama camelCase yang
+lazim (`customer.name`, `items[].quantity`, `shippingFee`, `history`, dan
+sejenisnya) serta beberapa padanan; perlu dicocokkan dengan payload aktual.
+Status frontend memakai label Indonesia; nilai status yang diterima server
+belum dijabarkan sebagai enum.
+
+Respons aksi `verify`, `reject`, `ship`, dan `complete` disebut detail pesanan
+terbaru, tetapi tidak menetapkan apakah detail berada langsung di `data` atau
+di properti turunan lainnya. Saat ini frontend mengharapkan detail di `data`.
+`rejectReasons` yang dikirim dari detail pesanan belum memiliki bentuk yang
+didokumentasikan; pilihan UI menggunakan kode yang tercantum di kontrak reject.
+
+## Bukti dan struk
+
+`GET /orders/:id/payment-proof` dan `GET /orders/:id/receipt` didokumentasikan
+sebagai respons biner. Ringkasan tidak menetapkan dukungan preview browser atau
+nama file PDF; frontend menggunakan `Content-Type` bukti untuk preview dan
+nama unduhan `Struk-<id>.pdf`.
+
+`GET /orders/:id/receipt/data` didokumentasikan mengembalikan objek struk tetapi
+belum mencantumkan field atau bentuk bertingkatnya. Frontend saat ini
+menggunakan pemetaan detail pesanan yang sama untuk merender data struk.

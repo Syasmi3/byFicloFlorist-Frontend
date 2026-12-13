@@ -51,7 +51,7 @@ function Avatar({ name, src }) {
         alt=""
         loading="lazy"
         draggable="false"
-        className="h-12 w-12 shrink-0 rounded-full object-cover sm:h-14 sm:w-14"
+        className="h-3 w-3 shrink-0 rounded-full object-cover sm:h-14 sm:w-14"
       />
     )
   }
@@ -64,7 +64,7 @@ function Avatar({ name, src }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-raspberry/15 text-sm font-bold text-raspberry sm:h-14 sm:w-14"
+      className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-raspberry/15 text-[5px] font-bold text-raspberry sm:h-14 sm:w-14 sm:text-sm"
     >
       {initials}
     </span>
@@ -76,18 +76,18 @@ function TestimonialCard({ item }) {
 
   return (
     <div className="group h-full">
-      <figure className="flex h-full flex-col rounded-[28px] border-2 border-raspberry bg-[#FCEFF3] p-6 transition duration-300 ease-out group-hover:-translate-y-2 group-hover:shadow-lg group-hover:shadow-raspberry/20 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 sm:p-8">
-        <blockquote className="flex-1 text-base font-medium text-neutral-900 sm:text-lg lg:text-xl">
+      <figure className="flex h-full flex-col rounded-lg border border-raspberry bg-[#FCEFF3] p-1.5 transition duration-300 ease-out group-hover:-translate-y-2 group-hover:shadow-lg group-hover:shadow-raspberry/20 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 sm:rounded-[28px] sm:border-2 sm:p-8">
+        <blockquote className="line-clamp-4 flex-1 text-[5px] font-medium leading-tight text-neutral-900 sm:line-clamp-none sm:text-lg sm:leading-normal lg:text-xl">
           “{item.text}”
         </blockquote>
 
-        <figcaption className="mt-6 flex items-center gap-3 border-t border-neutral-300 pt-5">
+        <figcaption className="mt-2 flex items-center gap-1 border-t border-neutral-300 pt-1.5 sm:mt-6 sm:gap-3 sm:pt-5">
           <Avatar name={item.name} src={item.avatar} />
-          <div>
-            <p className="font-display text-lg font-bold italic leading-tight text-raspberry sm:text-xl lg:text-2xl">
+          <div className="min-w-0">
+            <p className="truncate font-display text-[5px] font-bold italic leading-tight text-raspberry sm:text-xl lg:text-2xl">
               {item.name}
             </p>
-            <p className="mt-1 text-sm font-medium text-spring-green sm:text-base">
+            <p className="mt-0.5 truncate text-[4px] font-medium text-spring-green sm:mt-1 sm:text-base">
               {item.location}
               {timeAgo ? ` (${timeAgo})` : ''}
             </p>
@@ -103,31 +103,31 @@ export default function Testimonials() {
   return (
     <section
       id="testimonials"
-      className="relative scroll-mt-24 overflow-hidden bg-ivory px-4 py-16 sm:px-6 lg:px-12 lg:py-20"
+      className="relative scroll-mt-24 overflow-hidden bg-ivory px-4 py-2 sm:px-6 sm:py-16 lg:px-12 lg:py-20"
     >
       <FlowerDecor items={FLOWERS} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
         <div className="text-center">
-          <h2 className="font-display text-4xl font-bold italic text-raspberry sm:text-5xl lg:text-6xl">
+          <h2 className="font-display text-[20px] font-bold italic leading-tight text-raspberry sm:text-5xl lg:text-6xl">
             {COPY.title}
           </h2>
-          <p className="mx-auto mt-4 max-w-3xl text-base font-medium text-brand-green sm:text-xl lg:text-2xl">
+          <p className="mx-auto mt-1 max-w-[290px] text-[8px] font-medium leading-tight text-brand-green sm:mt-4 sm:max-w-3xl sm:text-xl lg:text-2xl">
             {COPY.subtitle}
           </p>
         </div>
 
-        <div className="mx-auto mt-6 max-w-[1280px] select-none lg:mt-10">
+        <div className="mx-auto mt-2 max-w-[1280px] select-none sm:mt-6 lg:mt-10">
           <Swiper
-            className="-mx-3! px-3! pt-4! pb-6!"
+            className="-mx-1.5! px-1.5! pt-2! pb-3! sm:-mx-3! sm:px-3! sm:pt-4! sm:pb-6!"
             modules={[Autoplay]}
             autoplay={AUTOPLAY}
             loop
             grabCursor
             speed={800}
             threshold={5}
-            slidesPerView={1.1}
-            spaceBetween={16}
+            slidesPerView={3.05}
+            spaceBetween={6}
             breakpoints={{
               640: { slidesPerView: 1.8, spaceBetween: 20 },
               1024: { slidesPerView: 2.6, spaceBetween: 24 },

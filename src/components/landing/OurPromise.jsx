@@ -21,17 +21,17 @@ const PROMISES = [
   {
     icon: op1,
     title: 'High-Quality Fresh Flowers',
-    description: 'Each arrangement is crafted using select flowers to ensure their beauty and freshness.',
+    description: 'Thoughtfully arranged with carefully selected fresh flowers.',
   },
   {
     icon: op2,
     title: 'Affordable Flowers',
-    description: 'By.Ficlo can also provide flower arrangements that suit your budget without compromising their special touch and quality.',
+    description: 'Beautiful flower arrangements to suit your budget.',
   },
   {
     icon: op3,
     title: 'Same Day Order',
-    description: 'Same-day delivery service to ensure your special moments stay right on schedule.',
+    description: 'Reliable same-day delivery for your special moments.',
   },
 ]
 
@@ -40,27 +40,28 @@ export default function OurPromise() {
   return (
     <section
       id="our-promise"
-      className="relative scroll-mt-24 overflow-hidden bg-ivory px-4 py-16 sm:px-6 lg:px-12 lg:py-20"
+      className="relative scroll-mt-24 overflow-hidden bg-ivory px-4 py-2 sm:px-6 sm:py-16 lg:px-12 lg:py-20"
     >
       <FlowerDecor items={FLOWERS} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
         <div className="text-center">
-          <h2 className="font-display text-4xl font-bold italic text-raspberry sm:text-5xl">
+          <h2 className="font-display text-[21px] font-bold italic leading-tight text-raspberry sm:text-5xl">
             {COPY.title}
           </h2>
-          <p className="mx-auto mt-4 max-w-4xl text-base font-medium text-brand-green sm:text-xl lg:text-2xl">
+          <p className="mx-auto mt-1 max-w-[290px] text-[8px] font-medium leading-tight text-brand-green sm:mt-4 sm:max-w-4xl sm:text-xl lg:text-2xl">
             {COPY.subtitle}
           </p>
         </div>
 
-        <ul className="mt-10 grid gap-6 md:grid-cols-3 lg:mt-14 lg:gap-8">
+        <ul className="mt-3 grid grid-cols-3 gap-2 sm:mt-10 sm:gap-6 md:grid-cols-3 lg:mt-14 lg:gap-8">
           {PROMISES.map((item) => (
             <InfoCard
               key={item.title}
               icon={item.icon}
               title={item.title}
               description={item.description}
+              compact
             />
           ))}
         </ul>

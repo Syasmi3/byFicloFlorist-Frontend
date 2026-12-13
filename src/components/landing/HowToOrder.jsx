@@ -11,19 +11,19 @@ const COPY = {
 const STEPS = [
   {
     title: 'Choose a Floral Design',
-    description: 'Select your favorite bouquet from our catalog, or bring your own custom idea.',
+    description: 'Pick your favorite design or share a custom idea.',
   },
   {
-    title: 'Contact Admin via WhatsApp',
-    description: 'Click the order button to connect directly with our admin in no time.',
+    title: 'Fill in the Order Form',
+    description: 'Add recipient details, delivery date, and your card message.',
   },
   {
-    title: 'Fill in the Form & Card Details',
-    description: 'Specify the delivery location, delivery time, and the message to be included on the complimentary greeting card.',
+    title: 'Pay via BCA Transfer',
+    description: 'Follow the transfer instructions and submit your payment proof.',
   },
   {
     title: 'Flower Delivery',
-    description: 'Our couriers will deliver your order safely to its destination, right on time.',
+    description: 'We will deliver your bouquet safely and on time.',
   },
 ]
 
@@ -43,27 +43,28 @@ export default function HowToOrder() {
   return (
     <section
       id="how-to-order"
-      className="relative scroll-mt-24 overflow-hidden bg-ivory px-4 py-16 sm:px-6 lg:px-12 lg:py-20"
+      className="relative scroll-mt-24 overflow-hidden bg-ivory px-4 py-2 sm:px-6 sm:py-16 lg:px-12 lg:py-20"
     >
       <FlowerDecor items={FLOWERS} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
         <div className="text-center">
-          <h2 className="font-display text-4xl font-bold italic text-raspberry sm:text-5xl">
+          <h2 className="font-display text-[21px] font-bold italic leading-tight text-raspberry sm:text-5xl">
             {COPY.title}
           </h2>
-          <p className="mx-auto mt-4 max-w-3xl text-base font-medium text-brand-green sm:text-xl lg:text-2xl">
+          <p className="mx-auto mt-1 max-w-[290px] text-[8px] font-medium leading-tight text-brand-green sm:mt-4 sm:max-w-3xl sm:text-xl lg:text-2xl">
             {COPY.subtitle}
           </p>
         </div>
 
-        <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-8">
+        <ul className="mt-3 grid grid-cols-4 gap-1.5 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:mt-14 lg:grid-cols-4 lg:gap-8">
           {STEPS.map((step) => (
             <InfoCard
               key={step.title}
               icon={iconPromise}
               title={step.title}
               description={step.description}
+              compact
             />
           ))}
         </ul>

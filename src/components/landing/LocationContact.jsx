@@ -16,17 +16,17 @@ const mapUrl =
 
 function ContactItem({ icon, title, children }) {
   return (
-    <li className="flex items-start gap-4">
+    <li className="flex items-start gap-2 sm:gap-4">
       <img
         src={icon}
         alt=""
-        className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12"
+        className="h-3 w-3 shrink-0 object-contain sm:h-12 sm:w-12"
       />
       <div>
-        <h3 className="font-display text-lg font-bold italic text-white sm:text-xl lg:text-2xl">
+        <h3 className="font-display text-[7px] font-bold italic leading-tight text-white sm:text-xl lg:text-2xl">
           {title}
         </h3>
-        <div className="mt-1 text-sm font-medium text-white sm:text-base lg:text-lg">
+        <div className="mt-0.5 text-[6px] font-medium leading-tight text-white sm:mt-1 sm:text-base lg:text-lg">
           {children}
         </div>
       </div>
@@ -38,7 +38,7 @@ export default function LocationContact() {
   return (
     <section
       id="contact"
-      className="scroll-mt-24 bg-ivory px-4 py-6 sm:px-6 lg:px-12"
+      className="scroll-mt-24 bg-ivory px-4 py-2 sm:px-6 sm:py-6 lg:px-12"
     >
       <div className="relative mx-auto max-w-[1440px] overflow-hidden">
         <img
@@ -48,19 +48,19 @@ export default function LocationContact() {
         />
         <div className="absolute inset-0 bg-black/55" aria-hidden="true" />
 
-        <div className="relative z-10 px-5 py-12 sm:px-8 lg:px-16 lg:py-16">
+        <div className="relative z-10 px-3 py-3 sm:px-8 sm:py-12 lg:px-16 lg:py-16">
           <div className="text-center">
-            <h2 className="font-display text-3xl font-bold italic text-white sm:text-4xl lg:text-5xl">
+            <h2 className="font-display text-[20px] font-bold italic leading-tight text-white sm:text-4xl lg:text-5xl">
               Location & Contact by.ficlo
             </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-base font-medium text-white sm:text-lg lg:text-xl">
+            <p className="mx-auto mt-1 max-w-[290px] text-[8px] font-medium leading-tight text-white sm:mt-4 sm:max-w-2xl sm:text-lg lg:text-xl">
               We’d love to connect with you! Visit our location or send us a
               message to brighten someone’s day.
             </p>
           </div>
 
-          <div className="mt-10 grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-            <ul className="space-y-6">
+          <div className="mt-3 grid grid-cols-2 items-center gap-2 sm:mt-10 sm:grid-cols-1 sm:gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+            <ul className="space-y-2 sm:space-y-6">
               <ContactItem title="Florist Location" icon={iconLocation}>
                 <p>{CONTACT.address}</p>
               </ContactItem>
@@ -89,7 +89,7 @@ export default function LocationContact() {
             </ul>
 
             <div>
-              <div className="h-72 overflow-hidden rounded-2xl bg-white shadow-lg sm:h-80 lg:h-[340px]">
+              <div className="h-20 overflow-hidden rounded-md bg-white shadow-lg sm:h-80 sm:rounded-2xl lg:h-[340px]">
                 <iframe
                   title="Peta lokasi by.Ficlo di Cimanggis, Depok"
                   src={mapUrl}
@@ -102,11 +102,11 @@ export default function LocationContact() {
                 href={CONTACT.mapLinkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline sm:text-base"
+                className="mt-1 inline-flex items-center gap-1 text-[6px] font-semibold text-white underline-offset-4 hover:underline sm:mt-3 sm:gap-2 sm:text-base"
               >
                 Open in Google Maps
                 <svg
-                  className="h-4 w-4"
+                  className="h-2 w-2 sm:h-4 sm:w-4"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"

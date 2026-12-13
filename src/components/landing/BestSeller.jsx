@@ -35,29 +35,29 @@ export default function BestSeller() {
   return (
     <section
       id="best-seller"
-      className="scroll-mt-24 bg-ivory px-4 py-6 sm:px-6 lg:px-12"
+      className="scroll-mt-24 bg-ivory px-4 py-2 sm:px-6 sm:py-6 lg:px-12"
     >
-      <div className="mx-auto max-w-[1440px] bg-blush px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+      <div className="mx-auto max-w-[1440px] bg-blush px-3 py-3 sm:px-8 sm:py-12 lg:px-12 lg:py-16">
         <div className="text-center">
-          <h2 className="font-display text-4xl font-bold italic text-raspberry sm:text-5xl">
+          <h2 className="font-display text-[21px] font-bold italic leading-tight text-raspberry sm:text-5xl">
             {COPY.title}
           </h2>
-          <p className="mx-auto mt-4 max-w-3xl text-base font-medium text-brand-green sm:text-xl lg:text-2xl">
+          <p className="mx-auto mt-1 max-w-[290px] text-[8px] font-medium leading-tight text-brand-green sm:mt-4 sm:max-w-3xl sm:text-xl lg:text-2xl">
             {COPY.subtitle}
           </p>
         </div>
 
-        <div className="mt-4 select-none lg:mt-8">
+        <div className="mt-2 select-none sm:mt-4 lg:mt-8">
           <Swiper
-            className="-mx-3! px-3! pt-4! pb-6!"
+            className="-mx-1.5! px-1.5! pt-2! pb-3! sm:-mx-3! sm:px-3! sm:pt-4! sm:pb-6!"
             modules={[Autoplay]}
             autoplay={AUTOPLAY}
             loop
             grabCursor
             speed={700}
             threshold={5}
-            slidesPerView={1.25}
-            spaceBetween={16}
+            slidesPerView={3.15}
+            spaceBetween={6}
             breakpoints={{
               640: { slidesPerView: 2.2, spaceBetween: 20 },
               1024: { slidesPerView: 3.2, spaceBetween: 24 },
@@ -65,7 +65,7 @@ export default function BestSeller() {
           >
             {slides.map((product, index) => (
               <SwiperSlide key={`${product.id}-${index}`} className="h-auto!">
-                <ProductCard product={product} />
+                <ProductCard product={product} compact />
               </SwiperSlide>
             ))}
           </Swiper>
