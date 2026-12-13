@@ -1,7 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import logo from '../assets/logo.png'
-import { useCustomerOrders } from '../context/useCustomerOrders'
-import { isReceiptAvailable } from '../services/orderService'
+import { getOrderReceiptData } from '../services/orderService'
 import { formatRupiah } from '../utils/format'
 
 function formatDate(value) {
@@ -37,33 +37,43 @@ function ReceiptMessage({ title, message }) {
 
 export default function OrderReceiptPage() {
   const { id } = useParams()
-  const { user, orders, error } = useCustomerOrders()
-  const order = orders.find((item) => item.id === id)
+  const [order, setOrder] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  if (!user) {
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError('')
+    getOrderReceiptData(id)
+      .then((receipt) => {
+        if (active) setOrder(receipt)
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError?.status === 401
+              ? 'Sesi login berakhir. Silakan masuk kembali untuk melihat struk.'
+              : requestError.message
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [id])
+
+  if (loading) {
+    return <ReceiptMessage title="Memuat struk" message="Data struk sedang dimuat." />
+  }
+  if (error || !order) {
     return (
       <ReceiptMessage
-        title="Masuk untuk melihat struk"
-        message="Struk hanya tersedia untuk akun pemilik pesanan."
-      />
-    )
-  }
-  if (error) {
-    return <ReceiptMessage title="Struk tidak dapat dimuat" message={error} />
-  }
-  if (!order) {
-    return (
-      <ReceiptMessage
-        title="Pesanan tidak ditemukan"
-        message="Pesanan tidak tersedia pada akun ini."
-      />
-    )
-  }
-  if (!isReceiptAvailable(order)) {
-    return (
-      <ReceiptMessage
-        title="Struk belum tersedia"
-        message="Struk dapat dicetak setelah pembayaran pesanan diverifikasi."
+        title="Struk tidak dapat dimuat"
+        message={error || 'Struk tidak tersedia untuk pesanan ini.'}
       />
     )
   }

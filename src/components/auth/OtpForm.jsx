@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { authService, MOCK_OTP, OTP_LENGTH } from '../../services/authService'
-import { USE_MOCK } from '../../config/features'
+import { authService, OTP_LENGTH } from '../../services/authService'
 import { FormAlert, GradientButton, OtpInput } from './AuthFields'
 
 const RESEND_SECONDS = 60
@@ -54,12 +53,6 @@ export default function OtpForm({ email, purpose, onSubmit }) {
     <form onSubmit={handleSubmit} noValidate>
       <FormAlert message={error} />
       <FormAlert message={info} tone="success" />
-      {USE_MOCK && (
-        <p className="mb-4 rounded-xl bg-sage px-4 py-2 text-xs font-semibold text-brand-green">
-          Demo mode: use code {MOCK_OTP}
-        </p>
-      )}
-
       <OtpInput length={OTP_LENGTH} value={otp} onChange={setOtp} hasError={Boolean(error)} />
 
       <div className="mt-6">

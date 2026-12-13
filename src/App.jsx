@@ -15,8 +15,10 @@ import CartPage from './pages/CartPage'
 import CheckoutPage from './pages/CheckoutPage'
 import MyOrdersPage from './pages/MyOrdersPage'
 import OrderReceiptPage from './pages/OrderReceiptPage'
+import PaymentPage from './pages/PaymentPage'
 import CustomBouquetPage from './pages/CustomBouquetPage'
 import { useAuth } from './context/AuthContext'
+import RequireCustomer from './components/auth/RequireCustomer'
 
 const AdminRoutes = lazy(() => import('./routes/adminRoutes'))
 
@@ -36,9 +38,13 @@ export default function App() {
           <Route path="catalog" element={<CatalogPage />} />
           <Route path="catalog/:id" element={<ProductDetailPage />} />
           <Route path="cart" element={<CartPage />} />
-          <Route path="checkout" element={<CheckoutPage />} />
-          <Route path="orders" element={<MyOrdersPage />} />
-          <Route path="orders/:id/receipt" element={<OrderReceiptPage />} />
+          <Route element={<RequireCustomer />}>
+            <Route path="checkout" element={<CheckoutPage />} />
+            <Route path="payment/:id" element={<PaymentPage />} />
+            <Route path="orders" element={<MyOrdersPage />} />
+            <Route path="my-orders" element={<MyOrdersPage />} />
+            <Route path="orders/:id/receipt" element={<OrderReceiptPage />} />
+          </Route>
           <Route path="custom-bouquet" element={<CustomBouquetPage />} />
         </Route>
         <Route path="signup" element={<SignUpPage />} />

@@ -145,7 +145,7 @@ function OrderCard({ order, now }) {
       <footer className="mt-4 flex flex-wrap gap-2">
         {status === 'waiting-payment' && (
           <Link
-            to={`/checkout?order=${encodeURIComponent(order.id)}`}
+            to={`/payment/${encodeURIComponent(order.resourceId || order.id)}`}
             className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#b3405b] px-4 text-sm font-bold text-white hover:brightness-95"
           >
             Bayar sekarang
@@ -153,7 +153,7 @@ function OrderCard({ order, now }) {
         )}
         {status === 'pending-verification' && (
           <Link
-            to={`/checkout?order=${encodeURIComponent(order.id)}`}
+            to={`/payment/${encodeURIComponent(order.resourceId || order.id)}`}
             className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#5b6540] px-4 text-sm font-semibold text-[#5b6540] hover:bg-[#f5f7ea]"
           >
             Lihat status pembayaran
@@ -161,7 +161,7 @@ function OrderCard({ order, now }) {
         )}
         {verified && (
           <Link
-            to={`/orders/${encodeURIComponent(order.id)}/receipt`}
+            to={`/orders/${encodeURIComponent(order.resourceId || order.id)}/receipt`}
             className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#5b6540] px-4 text-sm font-semibold text-[#5b6540] hover:bg-[#f5f7ea]"
           >
             Lihat struk
@@ -173,7 +173,7 @@ function OrderCard({ order, now }) {
 }
 
 export default function MyOrdersPage() {
-  const { user, orders, error } = useCustomerOrders()
+  const { user, orders, error, loading } = useCustomerOrders()
   const [filter, setFilter] = useState('all')
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -223,6 +223,8 @@ export default function MyOrdersPage() {
               Masuk
             </Link>
           </section>
+        ) : loading ? (
+          <p className="mt-6 text-sm text-neutral-600" role="status">Memuat pesanan...</p>
         ) : error ? (
           <p role="alert" className="mt-6 rounded-xl border border-raspberry/30 bg-white p-4 text-sm text-raspberry">
             {error}

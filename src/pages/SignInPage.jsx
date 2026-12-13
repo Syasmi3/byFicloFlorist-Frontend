@@ -46,8 +46,14 @@ export default function SignInPage() {
         email: form.email.trim(),
         password: form.password,
       })
+      if (!result?.token || !result.user?.role) {
+        throw new Error('Respons login tidak berisi sesi pengguna yang valid.')
+      }
       login(result, form.remember)
-      navigate(redirectTo, { replace: true })
+      navigate(
+        result.user.role === 'admin' ? '/admin/dashboard' : redirectTo,
+        { replace: true }
+      )
     } catch (err) {
       setFormError(err.message)
     } finally {
@@ -127,7 +133,11 @@ export default function SignInPage() {
 
         <p className="mt-5 text-center text-sm font-medium text-neutral-700">
           Don’t have an account yet?{' '}
-          <Link to="/signup" className="font-bold text-spring-green underline-offset-4 hover:underline">
+          <Link
+            to="/signup"
+            state={location.state}
+            className="font-bold text-spring-green underline-offset-4 hover:underline"
+          >
             Sign Up
           </Link>
         </p>

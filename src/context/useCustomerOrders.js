@@ -1,46 +1,60 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from './AuthContext'
-import { getCustomerOrders, readOrders } from '../services/orderService'
-
-function loadCustomerOrders(user, userKey) {
-  if (!userKey) return { userKey, orders: [], error: '' }
-
-  try {
-    return {
-      userKey,
-      orders: getCustomerOrders(readOrders(), user),
-      error: '',
-    }
-  } catch (error) {
-    console.error('Pesanan pelanggan gagal dibaca.', error)
-    return {
-      userKey,
-      orders: [],
-      error: 'Riwayat pesanan tidak dapat dimuat.',
-    }
-  }
-}
+import { getCustomerOrders } from '../services/orderService'
 
 export function useCustomerOrders() {
-  const { user } = useAuth()
-  const userKey = user?.id ?? user?.email?.toLowerCase() ?? ''
-  const [snapshot, setSnapshot] = useState(() => loadCustomerOrders(user, userKey))
+  const { user, isAuthenticated } = useAuth()
+  const userKey = isAuthenticated ? user?.id ?? user?.email?.toLowerCase() ?? '' : ''
+  const [snapshot, setSnapshot] = useState({
+    userKey: '',
+    orders: [],
+    error: '',
+    loading: false,
+  })
 
   useEffect(() => {
-    const refresh = () => setSnapshot(loadCustomerOrders(user, userKey))
-    refresh()
-    window.addEventListener('ficlo:orders-updated', refresh)
-    window.addEventListener('storage', refresh)
-    return () => {
-      window.removeEventListener('ficlo:orders-updated', refresh)
-      window.removeEventListener('storage', refresh)
+    let active = true
+    if (!userKey) {
+      setSnapshot({ userKey, orders: [], error: '', loading: false })
+      return () => {
+        active = false
+      }
     }
-  }, [user, userKey])
 
-  const currentUserSnapshot = snapshot.userKey === userKey
+    setSnapshot((current) => ({
+      userKey,
+      orders: current.userKey === userKey ? current.orders : [],
+      error: '',
+      loading: true,
+    }))
+    getCustomerOrders({ page: 1 })
+      .then(({ items }) => {
+        if (active) setSnapshot({ userKey, orders: items, error: '', loading: false })
+      })
+      .catch((error) => {
+        if (active) {
+          setSnapshot({
+            userKey,
+            orders: [],
+            error:
+              error?.status === 401
+                ? 'Sesi login berakhir. Silakan masuk kembali untuk melihat pesanan.'
+                : error.message,
+            loading: false,
+          })
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [userKey])
+
+  const isCurrentUser = snapshot.userKey === userKey
   return {
     user,
-    orders: currentUserSnapshot ? snapshot.orders : [],
-    error: currentUserSnapshot ? snapshot.error : '',
+    orders: isCurrentUser ? snapshot.orders : [],
+    error: isCurrentUser ? snapshot.error : '',
+    loading: isCurrentUser ? snapshot.loading : Boolean(userKey),
   }
 }

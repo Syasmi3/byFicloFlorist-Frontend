@@ -11,7 +11,6 @@ const COPY = {
   openMenu: 'Open menu',
   closeMenu: 'Close menu',
   orderNow: 'Order Now!',
-  signIn: 'Sign In',
   signOut: 'Sign Out',
 }
 
@@ -99,7 +98,7 @@ function LanguageToggle({ className = '', showName = false }) {
       }}
       aria-label={hint}
       title={hint}
-      className={`relative items-center gap-3 ${className}`}
+      className={`relative h-10 items-center gap-1.5 ${className}`}
     >
       <span
         className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
@@ -118,7 +117,7 @@ function LanguageToggle({ className = '', showName = false }) {
       ) : (
         <span
           aria-hidden="true"
-          className={`absolute left-1/2 top-full mt-0.5 -translate-x-1/2 text-[10px] font-bold leading-none ${
+          className={`text-[10px] font-bold leading-none ${
             isEnglish ? 'text-brand-green' : 'text-neutral-600'
           }`}
         >
@@ -427,32 +426,6 @@ export default function Navbar() {
         <div className="flex items-center gap-3">
           <LanguageToggle className="hidden xl:flex" />
 
-          {isAuthenticated ? (
-            <div className="hidden items-center gap-3 sm:flex">
-              <span
-                translate="no"
-                className="max-w-[160px] truncate text-sm font-semibold text-brand-green"
-                title={user?.email}
-              >
-                {user?.email}
-              </span>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="text-sm font-bold text-spring-green transition-colors hover:text-brand-green"
-              >
-                {COPY.signOut}
-              </button>
-            </div>
-          ) : (
-            <Link
-              to="/signin"
-              className="hidden text-base font-bold text-spring-green transition-colors hover:text-brand-green sm:inline"
-            >
-              {COPY.signIn}
-            </Link>
-          )}
-
           <Link
             to="/catalog"
             onClick={closeMenu}
@@ -498,25 +471,6 @@ export default function Navbar() {
               </Link>
             </li>
           ))}
-          <li>
-            {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="block w-full py-3 text-left text-base font-bold text-spring-green"
-              >
-                {COPY.signOut}
-              </button>
-            ) : (
-              <Link
-                to="/signin"
-                onClick={closeMenu}
-                className="block py-3 text-base font-bold text-spring-green"
-              >
-                {COPY.signIn}
-              </Link>
-            )}
-          </li>
           <li className="py-3">
             <LanguageToggle showName className="flex" />
           </li>

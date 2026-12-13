@@ -1,6 +1,3 @@
-import { STORE_CONFIG } from '../../config/store'
-import { USE_MOCK } from '../../config/features'
-import { ADDRESS_ZONE_LABELS, PREVIEW_ADDONS } from '../../data/checkoutPreview'
 import { formatRupiah } from '../../utils/format'
 import { Link } from 'react-router-dom'
 
@@ -81,6 +78,7 @@ export default function CheckoutDetails({
   setFulfillment,
   updateQuantity,
   selectedAddons,
+  availableAddons,
   selectedAddonItems,
   toggleAddon,
   savedAddress,
@@ -91,11 +89,20 @@ export default function CheckoutDetails({
   handleAddAddress,
   checkoutShippingFee,
   checkoutZone,
+  zones,
+  deliverySlots,
+  cutoffHour,
+  arrangementFee,
+  bankName,
   subtotal,
   previewUniqueCode,
-  previewBaseAmount,
+  previewTotal,
+  previewLoading,
+  previewError,
   minimumDeliveryDate,
+  maximumDeliveryDate,
   saving,
+  submitReady,
   submitError,
   onSubmit,
 }) {
@@ -148,8 +155,8 @@ export default function CheckoutDetails({
                         {product.name ?? 'Rangkaian bunga'}
                       </p>
                       <p className="mt-0.5 truncate text-[8px] text-[#6b7355]">
-                        {product.size ?? (USE_MOCK ? 'Medium' : 'Rangkaian bunga')}
-                        {USE_MOCK && ' · Warna Pink Blush'}
+                        {product.size ?? product.variant ?? ''}
+                        {product.color ? ` · ${product.color}` : ''}
                       </p>
                       <div className="mt-1 inline-flex h-5 items-center overflow-hidden rounded border border-[#ebe2d8]">
                         <button
@@ -181,7 +188,7 @@ export default function CheckoutDetails({
               </ul>
             </section>
 
-            {USE_MOCK && (
+            {availableAddons.length > 0 && (
               <section className="rounded-xl border border-[#ebe2d8] bg-white p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-display text-sm font-bold italic text-[#4b5232]">
@@ -192,7 +199,7 @@ export default function CheckoutDetails({
                   </span>
                 </div>
                 <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {PREVIEW_ADDONS.map((addon) => {
+                  {availableAddons.map((addon) => {
                     const checked = selectedAddons.includes(addon.id)
                     return (
                       <li key={addon.id}>
@@ -206,7 +213,7 @@ export default function CheckoutDetails({
                               : 'border-[#ebe2d8] bg-white hover:border-[#d7a1ad]'
                           }`}
                         >
-                          <AddonIcon type={addon.icon} color={addon.color} />
+                          <AddonIcon type={addon.icon ?? 'card'} color={addon.color ?? '#d94e74'} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[8px] font-semibold text-[#2e3222]">
                               {addon.name}
@@ -345,13 +352,11 @@ export default function CheckoutDetails({
                         name="zoneId"
                         value={form.zoneId}
                         onChange={(event) => {
-                          const nextZone = STORE_CONFIG.shippingZones.find(
-                            (zone) => zone.id === event.target.value
-                          )
+                          const nextZone = zones.find((zone) => zone.id === event.target.value)
                           setForm((current) => ({
                             ...current,
                             zoneId: event.target.value,
-                            city: ADDRESS_ZONE_LABELS[event.target.value] ?? nextZone?.name ?? '',
+                            city: nextZone?.area ?? nextZone?.name ?? '',
                           }))
                         }}
                         aria-invalid={Boolean(errors.zoneId || errors.city)}
@@ -359,9 +364,9 @@ export default function CheckoutDetails({
                         className="mt-1 h-7 w-full rounded-md border border-[#ebe2d8] bg-white px-2 text-[8px] font-normal outline-none focus:border-spring-green"
                       >
                         <option value="">Pilih lokasi</option>
-                        {STORE_CONFIG.shippingZones.map((zone) => (
+                        {zones.map((zone) => (
                           <option key={zone.id} value={zone.id}>
-                            {ADDRESS_ZONE_LABELS[zone.id] ?? zone.name}
+                            {zone.area ?? zone.name}
                           </option>
                         ))}
                       </select>
@@ -433,6 +438,7 @@ export default function CheckoutDetails({
                     name="deliveryDate"
                     type="date"
                     min={minimumDeliveryDate}
+                    max={maximumDeliveryDate}
                     value={form.deliveryDate}
                     onChange={setField('deliveryDate')}
                     aria-invalid={Boolean(errors.deliveryDate)}
@@ -444,21 +450,28 @@ export default function CheckoutDetails({
                   <fieldset>
                     <legend className="text-[7px] font-medium text-[#4b5232]">Jam Kirim</legend>
                     <div className="mt-1 grid grid-cols-3 gap-1">
-                      {['10:00–13:00', '13:00–15:00', '15:00–18:00'].map((slot) => (
+                      {deliverySlots.map((slot, index) => {
+                        const slotValue = typeof slot === 'string'
+                          ? slot
+                          : slot.value ?? slot.label
+                        const slotLabel = typeof slot === 'string'
+                          ? slot
+                          : slot.label ?? slot.value
+                        return (
                         <button
-                          key={slot}
+                          key={slotValue ?? index}
                           type="button"
-                          aria-pressed={form.deliveryTime === slot}
-                          onClick={() => setForm((current) => ({ ...current, deliveryTime: slot }))}
+                          aria-pressed={form.deliveryTime === slotValue}
+                          onClick={() => setForm((current) => ({ ...current, deliveryTime: slotValue }))}
                           className={`h-7 rounded-md border px-1 text-[7px] ${
-                            form.deliveryTime === slot
+                            form.deliveryTime === slotValue
                               ? 'border-[#b3405b] bg-[#fff5f7] text-[#b3405b]'
                               : 'border-[#ebe2d8] bg-white text-[#4b5232]'
                           }`}
                         >
-                          {slot}
+                          {slotLabel}
                         </button>
-                      ))}
+                      )})}
                     </div>
                     {errors.deliveryTime && (
                       <span role="alert" className="mt-0.5 block text-[7px] text-raspberry">
@@ -469,7 +482,7 @@ export default function CheckoutDetails({
                 )}
               </div>
               <p className="mt-2 rounded-md bg-[#fff4e0] px-2 py-1.5 text-[7px] text-[#78531d]">
-                Pesanan masuk setelah 14:00 WIB otomatis dijadwalkan untuk hari berikutnya.
+                Pesanan masuk setelah {cutoffHour == null ? '—' : `${String(cutoffHour).padStart(2, '0')}:00`} WIB otomatis dijadwalkan untuk hari berikutnya.
               </p>
               <FormField id="giftMessage" label="Pesan Kartu Ucapan" className="mt-2">
                 <textarea
@@ -527,7 +540,7 @@ export default function CheckoutDetails({
                     {product.name ?? 'Rangkaian bunga'}
                     </p>
                     <p className="mt-0.5 text-[7px] text-[#6b7355]">
-                      {product.size ?? (USE_MOCK ? 'Medium' : 'Rangkaian bunga')} · {quantity} item
+                      {product.size ?? product.variant ?? product.name} · {quantity} item
                     </p>
                   </div>
                   <span className="shrink-0 text-[8px] font-semibold text-[#4b5232]">
@@ -547,17 +560,17 @@ export default function CheckoutDetails({
                   <dd className="shrink-0 font-medium text-[#2e3222]">{formatRupiah(addon.price)}</dd>
                 </div>
               ))}
-              {STORE_CONFIG.arrangementFee > 0 && (
+              {arrangementFee > 0 && (
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#6b7355]">Jasa rangkai</dt>
-                  <dd className="font-medium text-[#2e3222]">{formatRupiah(STORE_CONFIG.arrangementFee)}</dd>
+                  <dd className="font-medium text-[#2e3222]">{formatRupiah(arrangementFee)}</dd>
                 </div>
               )}
               <div className="flex justify-between gap-2">
                 <dt className="text-[#6b7355]">
                   Ongkos kirim
                   {fulfillment === 'delivery' && checkoutZone
-                    ? ` (${ADDRESS_ZONE_LABELS[checkoutZone.id] ?? checkoutZone.name})`
+                    ? ` (${checkoutZone.area ?? checkoutZone.name})`
                     : ''}
                 </dt>
                 <dd className="shrink-0 text-right font-medium text-[#2e3222]">
@@ -578,23 +591,27 @@ export default function CheckoutDetails({
             <div className="mt-2 flex items-center justify-between gap-2 border-t border-dashed border-[#e6ded2] pt-2">
               <span className="text-[8px] font-semibold text-[#2e3222]">Total Bayar</span>
               <span className="font-display text-lg font-bold italic text-[#b3405b]">
-                {typeof checkoutShippingFee !== 'number'
-                  ? 'Pilih lokasi'
-                  : previewUniqueCode == null
-                    ? 'Tidak tersedia'
-                    : formatRupiah(previewBaseAmount + previewUniqueCode)}
+                {previewLoading ? 'Menghitung...' : typeof previewTotal === 'number' ? formatRupiah(previewTotal) : '—'}
               </span>
             </div>
+            {previewError && (
+              <p role="alert" className="mt-2 text-[8px] text-raspberry">{previewError}</p>
+            )}
+            {!submitReady && !previewLoading && !previewError && (
+              <p className="mt-2 text-[8px] text-neutral-500">
+                Lengkapi detail pengiriman untuk menghitung total.
+              </p>
+            )}
             <p className="mt-2 rounded-lg bg-[#f5f7ea] px-2 py-2 text-[7px] leading-3 text-[#6b7355]">
-              Kode unik membantu admin mencocokkan transfermu di mutasi rekening {STORE_CONFIG.bank.name}.
+              Kode unik membantu admin mencocokkan transfermu di mutasi rekening {bankName}.
             </p>
             <button
               type="submit"
               form="checkout-form"
-              disabled={saving}
+              disabled={saving || previewLoading || !submitReady}
               className="mt-2 flex h-8 w-full items-center justify-center rounded-md bg-[#b3405b] px-2 text-[9px] font-semibold text-white transition hover:brightness-95 disabled:cursor-wait disabled:opacity-70"
             >
-              {saving ? 'Menyimpan pesanan...' : 'Lanjut ke Pembayaran'}
+              {saving ? 'Menyimpan pesanan...' : previewLoading ? 'Menghitung total...' : 'Lanjut ke Pembayaran'}
             </button>
             <a
               href="/catalog"

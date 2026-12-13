@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import './PaymentTransfer.css'
 
-const MAX_SIZE = 5 * 1024 * 1024
+const MAX_SIZE = 4 * 1024 * 1024
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
 
 const STEPS = [
@@ -57,20 +57,19 @@ function formatDeadline(date) {
 }
 
 export default function PaymentTransferPage({
-  orderNumber = 'BF-202611220014',
-  total = 455123,
+  orderNumber,
+  total,
   deadline,
-  bankName = 'BCA',
-  accountNumber = '123 456 7890',
-  accountName = 'by.ficlo Bouquet & Florist',
+  bankName,
+  accountNumber,
+  accountName,
   uniqueCode: uniqueCodeValue,
   defaultSenderName = '',
-  whatsappUrl = '#',
+  whatsappUrl,
   onSubmit,
 }) {
-  // Kalau deadline tidak dikirim, pakai 2 jam dari sekarang (untuk pratinjau).
   const [deadlineAt] = useState(() =>
-    deadline ? new Date(deadline).getTime() : Date.now() + 2 * 60 * 60 * 1000,
+    deadline ? Date.parse(deadline) : null,
   )
   const [now, setNow] = useState(() => Date.now())
   const [file, setFile] = useState(null)
@@ -91,10 +90,13 @@ export default function PaymentTransferPage({
     return () => clearInterval(id)
   }, [])
 
-  const remaining = deadlineAt - now
-  const expired = remaining <= 0
-  const { time, day } = formatDeadline(new Date(deadlineAt))
-  const uniqueCode = String(uniqueCodeValue ?? total % 1000).padStart(3, '0')
+  const hasDeadline = Number.isFinite(deadlineAt)
+  const remaining = hasDeadline ? deadlineAt - now : null
+  const expired = remaining !== null && remaining <= 0
+  const { time, day } = hasDeadline
+    ? formatDeadline(new Date(deadlineAt))
+    : { time: '—', day: 'Batas pembayaran belum tersedia' }
+  const uniqueCode = String(uniqueCodeValue).padStart(3, '0')
   const amountText = rupiah(total)
   const amountMain = amountText.slice(0, -3)
   const canSubmit = Boolean(file) && senderName.trim() && transferDate && !expired && !sending && !sent
@@ -114,11 +116,15 @@ export default function PaymentTransferPage({
   const pickFile = (candidate) => {
     if (!candidate) return
     if (!ALLOWED_TYPES.includes(candidate.type)) {
+      setFile(null)
       setFileError('Format file harus JPG, PNG, atau PDF.')
+      if (inputRef.current) inputRef.current.value = ''
       return
     }
     if (candidate.size > MAX_SIZE) {
-      setFileError('Ukuran file maksimal 5 MB.')
+      setFile(null)
+      setFileError('Ukuran file maksimal 4 MB.')
+      if (inputRef.current) inputRef.current.value = ''
       return
     }
     setFileError('')
@@ -192,11 +198,15 @@ export default function PaymentTransferPage({
           <div>
             <span className="pay-timer__label">Batas waktu bayar</span>
             <strong className="pay-timer__clock" aria-live="off">
-              {expired ? 'Waktu habis' : formatCountdown(remaining)}
+              {expired
+                ? 'Waktu habis'
+                : remaining === null
+                  ? '—'
+                  : formatCountdown(remaining)}
             </strong>
           </div>
           <div className="pay-timer__until">
-            <span>Sebelum {time} WIB</span>
+            <span>{hasDeadline ? `Sebelum ${time} WIB` : time}</span>
             <span>{day}</span>
           </div>
         </div>
@@ -293,7 +303,7 @@ export default function PaymentTransferPage({
               ↑
             </span>
             <strong>Tarik &amp; lepas foto bukti transfer di sini</strong>
-            <span className="pay-muted">JPG, PNG, atau PDF · maksimal 5 MB</span>
+            <span className="pay-muted">JPG, PNG, atau PDF · maksimal 4 MB</span>
             <button type="button" className="pay-btn pay-btn--olive" onClick={() => inputRef.current?.click()}>
               Pilih File
             </button>

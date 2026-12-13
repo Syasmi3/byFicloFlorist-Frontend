@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/auth/AuthShell'
 import OtpForm from '../components/auth/OtpForm'
 import {
@@ -18,6 +18,7 @@ import { validateConfirm, validateEmail, validatePassword } from '../utils/valid
 
 export default function SignUpPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { login } = useAuth()
   const [step, setStep] = useState('form') // form | otp | success
   const [form, setForm] = useState({ email: '', password: '', confirm: '' })
@@ -59,6 +60,9 @@ export default function SignUpPage() {
       otp,
       purpose: 'register',
     })
+    if (!result?.token || !result.user?.role) {
+      throw new Error('Respons verifikasi tidak berisi sesi pengguna yang valid.')
+    }
     login(result, true)
     setStep('success')
   }
@@ -94,7 +98,7 @@ export default function SignUpPage() {
       >
         <button
           type="button"
-          onClick={() => navigate('/catalog')}
+          onClick={() => navigate(location.state?.from ?? '/catalog', { replace: true })}
           className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-brand-gradient text-base font-bold text-white transition hover:brightness-95"
         >
           Next
@@ -156,7 +160,11 @@ export default function SignUpPage() {
 
         <p className="mt-5 text-center text-sm font-medium text-neutral-700">
           Already have an account?{' '}
-          <Link to="/signin" className="font-bold text-spring-green underline-offset-4 hover:underline">
+          <Link
+            to="/signin"
+            state={location.state}
+            className="font-bold text-spring-green underline-offset-4 hover:underline"
+          >
             Sign In
           </Link>
         </p>

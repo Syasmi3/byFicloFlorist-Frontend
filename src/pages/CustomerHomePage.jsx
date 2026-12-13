@@ -175,7 +175,7 @@ function OrderCard({ order, now }) {
       <div className="flex flex-wrap items-center gap-2 xl:gap-3">
         {paymentPending && (
           <Link
-            to={`/checkout?order=${encodeURIComponent(order.id)}`}
+            to={`/payment/${encodeURIComponent(order.resourceId || order.id)}`}
             className="inline-flex min-h-8 items-center justify-center rounded-lg bg-[#b3405b] px-3 text-[10px] font-bold text-white hover:brightness-95 md:px-4 md:text-xs xl:min-h-11 xl:px-6 xl:text-base"
           >
             Bayar Sekarang
@@ -183,7 +183,7 @@ function OrderCard({ order, now }) {
         )}
         {receiptAvailable && (
           <Link
-            to={`/orders/${encodeURIComponent(order.id)}/receipt`}
+            to={`/orders/${encodeURIComponent(order.resourceId || order.id)}/receipt`}
             className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg bg-[#5b6540] px-3 text-[10px] font-bold text-white hover:brightness-95 md:px-3 md:text-xs xl:min-h-11 xl:gap-2 xl:px-6 xl:text-base"
           >
             Lihat Struk Digital
@@ -215,7 +215,11 @@ function OrderCard({ order, now }) {
 
 export default function CustomerHomePage() {
   const { user } = useAuth()
-  const { orders: customerOrders, error: ordersError } = useCustomerOrders()
+  const {
+    orders: customerOrders,
+    error: ordersError,
+    loading: ordersLoading,
+  } = useCustomerOrders()
   const { itemCount, subtotal } = useCart()
   const [now, setNow] = useState(() => Date.now())
 
@@ -320,7 +324,11 @@ export default function CustomerHomePage() {
             </Link>
           </header>
 
-          {ordersError ? (
+          {ordersLoading ? (
+            <p className="rounded-xl border border-[#ede6d6] bg-white p-4 text-sm text-neutral-600" role="status">
+              Memuat pesanan...
+            </p>
+          ) : ordersError ? (
             <p role="alert" className="rounded-xl border border-raspberry/30 bg-white p-4 text-sm text-raspberry">
               {ordersError}
             </p>

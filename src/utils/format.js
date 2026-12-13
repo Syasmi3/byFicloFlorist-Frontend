@@ -1,5 +1,14 @@
-export const formatRupiah = (value) =>
-  `Rp ${new Intl.NumberFormat('id-ID').format(value)}`
+export const formatRupiah = (value) => {
+  if (
+    value === null ||
+    value === undefined ||
+    value === '' ||
+    !Number.isFinite(Number(value))
+  ) {
+    return '—'
+  }
+  return `Rp ${new Intl.NumberFormat('id-ID').format(Number(value))}`
+}
 
 export function formatTimeAgo(dateInput) {
   const date = new Date(dateInput)
