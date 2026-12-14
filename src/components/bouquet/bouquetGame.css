@@ -1,0 +1,49 @@
+/* Gaya game Create Your Bouquet (dari bouquet-project/css/style.css tim DS), dibatasi ke .cyb */
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Nunito:wght@500;700;800&display=swap');
+
+.cyb{--bg:#fff3f3;--panel:#fffafa;--ink:#2a4a38;--soft:#6f8a79;--pink:#e9739b;--pink2:#f8cfdc;--leaf:#3f7a59;--sage:#cfe5d6;--line:#f1c9d4;--stage:#fde6ec;
+  background:var(--bg);color:var(--ink);font:500 15px/1.45 Nunito,system-ui,sans-serif;min-height:100vh}
+.cyb *{box-sizing:border-box}
+.cyb h1{font:italic 600 clamp(28px,5vw,42px)/1 Fraunces,Georgia,serif;margin:0;color:var(--leaf)}
+.cyb header{padding:16px 20px 4px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;max-width:1180px;margin:auto}
+.cyb header p{margin:0;color:var(--soft)}
+.cyb .app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:12px 20px 24px;max-width:1180px;margin:auto}
+@media(max-width:860px){.cyb .app{grid-template-columns:1fr}}
+.cyb .left{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cyb #wrap{width:min(100%,calc((100dvh - 190px)*600/760));min-width:min(100%,300px);aspect-ratio:600/760;position:relative;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff 0,var(--stage) 75%);border:2px solid var(--line);touch-action:none}
+.cyb #sc{position:absolute;left:0;top:0;width:600px;height:760px;transform-origin:0 0}
+.cyb #sc svg{position:absolute;left:0;top:0;width:600px;height:760px;pointer-events:none}
+.cyb .grid small{color:var(--soft);font-weight:700}
+.cyb .it{pointer-events:auto;position:absolute;cursor:grab;user-select:none;-webkit-user-select:none}
+.cyb .it img{width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none;max-width:none}
+.cyb .it.sel{outline:2px dashed var(--pink);outline-offset:4px;border-radius:6px}
+.cyb .tx{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font:600 1em Caveat,cursive;color:#3a6b4d;overflow:hidden;line-height:1.05;pointer-events:none;word-break:break-word}
+.cyb .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.cyb button{font:inherit;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:700}
+.cyb button:hover{border-color:var(--pink)}
+.cyb button:focus-visible,.cyb textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.cyb button:disabled{opacity:.4;cursor:default}
+.cyb .primary{background:var(--pink);border-color:var(--pink);color:#fff}
+.cyb .panel{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.cyb .order{background:var(--sage);border-radius:16px;padding:12px 14px}
+.cyb .order h2{font:italic 600 21px Fraunces,serif;margin:0 0 2px;color:var(--leaf)}
+.cyb .order p{margin:0 0 8px;color:var(--soft)}
+.cyb .order li{list-style:none;display:flex;gap:8px;align-items:center;padding:2px 0}
+.cyb .order ul{margin:0;padding:0}
+.cyb .order li i{width:18px;height:18px;border-radius:50%;border:2px solid var(--leaf);display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff}
+.cyb .order li.ok i{background:var(--leaf)}
+.cyb .order li.ok span{text-decoration:line-through;color:var(--soft)}
+.cyb .tabs{display:flex;gap:6px;flex-wrap:wrap}
+.cyb .tabs button{padding:6px 12px;font-size:14px}
+.cyb .tabs button[aria-selected=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.cyb .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cyb .grid button{border-radius:16px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--pink2);border-color:transparent;font-size:12px;line-height:1.2}
+.cyb .grid img{height:96px;max-width:100%;object-fit:contain}
+.cyb .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--soft)}
+.cyb textarea{width:100%;font:600 18px Caveat,cursive;border:2px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--bg);color:var(--ink);resize:none}
+.cyb dialog{border:none;border-radius:24px;padding:22px;max-width:min(92vw,420px);background:var(--panel);color:var(--ink);text-align:center}
+.cyb dialog::backdrop{background:#2a4a3899}
+.cyb dialog img{width:100%;border-radius:14px;margin:8px 0}
+.cyb .stars{font-size:34px;color:var(--pink);letter-spacing:4px}
+.cyb .grid button[aria-pressed=true]{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink)}
+.cyb .hint{font-size:13px;color:var(--soft);margin:0}
