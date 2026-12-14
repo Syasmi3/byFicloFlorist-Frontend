@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { STORE_CONFIG } from '../config/store'
 import { formatRupiah } from '../utils/format'
 import './PaymentVerification.css'
 import './PaymentTransfer.css'
@@ -37,7 +36,7 @@ function formatDeliveryDate(value) {
   }).format(new Date(`${value}T12:00:00+07:00`))
 }
 
-export default function PaymentVerificationPage({ order }) {
+export default function PaymentVerificationPage({ order, bankName = 'BCA' }) {
   const products = order.items.filter((item) => !item.id.startsWith('addon-'))
   const addons = order.items.filter((item) => item.id.startsWith('addon-'))
   const product = products[0] ?? order.items[0]
@@ -45,7 +44,7 @@ export default function PaymentVerificationPage({ order }) {
   const address = order.fulfillment === 'delivery'
     ? order.city ?? order.address?.split(', ').filter((part) => !/^\d{5}$/.test(part)).slice(-1)[0]
     : 'Lokasi dikonfirmasi admin'
-  const transferMethod = `Transfer ${STORE_CONFIG.bank.name}`
+  const transferMethod = `Transfer ${bankName}`
 
   return (
     <main className="pay verify">
@@ -74,7 +73,7 @@ export default function PaymentVerificationPage({ order }) {
           </p>
           <p className="verify-description">
             Terima kasih, {order.paymentSenderName || order.customerName}. Admin akan mencocokkan
-            bukti transfermu dengan mutasi rekening {STORE_CONFIG.bank.name}. Kami akan memberi
+            bukti transfermu dengan mutasi rekening {bankName}. Kami akan memberi
             kabar setelah pembayaran terverifikasi.
           </p>
 
@@ -130,8 +129,8 @@ export default function PaymentVerificationPage({ order }) {
               <div>
                 <strong>{product.name}</strong>
                 <p>
-                  {product.size ?? 'Medium'}
-                  {product.color ? ` · ${product.color}` : ' · Pink Blush'}
+                  {product.size ?? '—'}
+                  {product.color ? ` · ${product.color}` : ''}
                   {' · '}
                   {product.quantity} item
                 </p>

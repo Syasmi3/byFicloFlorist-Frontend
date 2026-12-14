@@ -1,78 +1,31 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useCart } from '../context/useCart'
-import { useAuth } from '../context/AuthContext'
-import { STORE_CONFIG } from '../config/store'
-import { readOrders, saveOrders } from '../services/orderService'
-import { USE_MOCK } from '../config/features'
-import { PREVIEW_ADDRESS, PREVIEW_ADDONS } from '../data/checkoutPreview'
-import { CONTACT } from '../data/contact'
-import { formatRupiah } from '../utils/format'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import CheckoutDetails from '../components/checkout/CheckoutDetails'
-import PaymentTransferPage from './PaymentTransferPage'
-import PaymentVerificationPage from './PaymentVerificationPage'
+import { useAuth } from '../context/AuthContext'
+import { useCart } from '../context/useCart'
+import { STORE_CONFIG } from '../config/store'
+import {
+  createOrder,
+  getCheckoutInfo,
+  previewOrder,
+} from '../services/orderService'
 
-const MAX_SAVED_ORDERS = 50
+const EMPTY_ITEMS = []
+
 function getInitialCheckoutForm(user) {
-  const preview = USE_MOCK ? PREVIEW_ADDRESS : {}
   return {
-    customerName: preview.customerName ?? user?.name ?? '',
-    phone: preview.phone ?? user?.phone ?? '',
-    address: preview.address ?? '',
-    city: preview.city ?? '',
-    zoneId: preview.zoneId ?? '',
-    postalCode: preview.postalCode ?? '',
-    addressNote: preview.addressNote ?? '',
-    deliveryDate: minimumOrderDate(),
-    deliveryTime: USE_MOCK ? '13:00–15:00' : '',
-    giftMessage: USE_MOCK ? 'Selamat ulang tahun, Nadya! Semoga hari-harimu selalu seindah bunga ini.' : '',
+    customerName: user?.name ?? '',
+    phone: user?.phone ?? '',
+    address: '',
+    city: '',
+    zoneId: '',
+    postalCode: '',
+    addressNote: '',
+    deliveryDate: '',
+    deliveryTime: '',
+    giftMessage: '',
     notes: '',
   }
-}
-
-function jakartaDateParts() {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date())
-
-  return Object.fromEntries(parts.map(({ type, value }) => [type, value]))
-}
-
-function minimumOrderDate() {
-  const { year, month, day, hour } = jakartaDateParts()
-  const offsetDays = Number(hour) >= STORE_CONFIG.orderCutoffHour ? 1 : 0
-  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day) + offsetDays))
-    .toISOString()
-    .slice(0, 10)
-}
-
-function getUniqueTransferCode(baseAmount, orders, preferredCode) {
-  const usedCodes = new Set(
-    orders
-      .filter(
-        (order) =>
-          order.status === 'waiting-payment' &&
-          order.baseAmount === baseAmount &&
-          Date.parse(order.paymentDeadlineAt) > Date.now()
-      )
-      .map((order) => order.uniqueCode)
-  )
-  const { min, max } = STORE_CONFIG.uniqueTransferCode
-  const availableCodes = Array.from(
-    { length: max - min + 1 },
-    (_, index) => min + index
-  ).filter((code) => !usedCodes.has(code))
-
-  if (availableCodes.length === 0) {
-    throw new Error('Kode unik untuk nominal ini sedang penuh. Coba beberapa saat lagi.')
-  }
-  if (availableCodes.includes(preferredCode)) return preferredCode
-  return availableCodes[Math.floor(Math.random() * availableCodes.length)]
 }
 
 function isValidPhone(value) {
@@ -117,129 +70,179 @@ function CheckoutProgress({ activeStep }) {
   )
 }
 
-function OrderConfirmation({ order }) {
-  const [verificationOrder, setVerificationOrder] = useState(() =>
-    order.paymentStatus === 'pending-verification' ? order : null
-  )
-  const supportUrl = `https://wa.me/${CONTACT.whatsappNumber}?text=${encodeURIComponent(
-    `Halo ${CONTACT.whatsappName}, saya perlu bantuan untuk pesanan ${order.id}.`
-  )}`
-
-  const handleProofSubmit = async ({ file, senderName, transferDate }) => {
-    if (!USE_MOCK) {
-      const message = [
-        `Halo ${CONTACT.whatsappName}, saya sudah transfer untuk pesanan ${order.id}.`,
-        `Total: ${formatRupiah(order.total)}`,
-        `Nama pengirim: ${senderName}`,
-        `Tanggal transfer: ${transferDate}`,
-        `Nama file bukti: ${file.name}`,
-        'Saya akan melampirkan file bukti pembayaran di chat ini.',
-      ].join('\n')
-      window.open(
-        `https://wa.me/${CONTACT.whatsappNumber}?text=${encodeURIComponent(message)}`,
-        '_blank',
-        'noopener,noreferrer'
-      )
-      return false
-    }
-
-    const orders = readOrders()
-    const savedOrder = orders.find((item) => item.id === order.id)
-    if (!savedOrder) throw new Error('Pesanan tidak ditemukan. Muat ulang halaman lalu coba lagi.')
-
-    const paymentSubmittedAt = new Date().toISOString()
-    const updatedOrder = {
-      ...savedOrder,
-      paymentStatus: 'pending-verification',
-      paymentSubmittedAt,
-      updatedAt: paymentSubmittedAt,
-      paymentSenderName: senderName,
-      transferDate,
-      paymentProofFileName: file.name,
-    }
-    saveOrders(orders.map((item) => item.id === order.id ? updatedOrder : item))
-    setVerificationOrder(updatedOrder)
+function getOrderPayload({
+  cartItems,
+  selectedAddons,
+  fulfillment,
+  form,
+  quoteToken,
+}) {
+  return {
+    items: cartItems.map(({ product, quantity }) => ({
+      productId: product.id,
+      ...(product.variantKey ? { variantKey: product.variantKey } : {}),
+            ...(product.color && (!Array.isArray(product.color) || product.color.length)
+        ? {
+            color: Array.isArray(product.color)
+              ? product.color.join(',')
+              : product.color,
+          }
+        : {}),
+      qty: quantity,
+    })),
+    addOns: selectedAddons.map((id) => ({ id })),
+    deliveryMethod: fulfillment,
+    recipientName: form.customerName.trim(),
+    recipientPhone: form.phone.trim(),
+    ...(fulfillment === 'delivery'
+      ? {
+          address: form.address.trim(),
+          districtCity: form.city.trim(),
+          postalCode: form.postalCode.trim(),
+          landmark: form.addressNote.trim(),
+          deliverySlot: form.deliveryTime,
+        }
+      : {}),
+    deliveryDate: form.deliveryDate,
+    cardMessage: form.giftMessage.trim(),
+    note: form.notes.trim(),
+    ...(quoteToken ? { quoteToken } : {}),
   }
+}
 
-  if (verificationOrder) return <PaymentVerificationPage order={verificationOrder} />
-
-  const accountNumber = STORE_CONFIG.bank.accountNumber.replace(
-    /^(\d{3})(\d{3})(\d+)$/,
-    '$1 $2 $3'
-  )
-
-  return (
-    <PaymentTransferPage
-      key={order.id}
-      orderNumber={order.id}
-      total={order.total}
-      uniqueCode={order.uniqueCode}
-      deadline={order.paymentDeadlineAt}
-      bankName={STORE_CONFIG.bank.name}
-      accountNumber={accountNumber}
-      accountName={STORE_CONFIG.bank.accountHolder}
-      defaultSenderName={order.accountName ?? order.customerName}
-      whatsappUrl={supportUrl}
-      onSubmit={handleProofSubmit}
-    />
-  )
+function apiErrorMessage(error) {
+  if (error?.status === 401) {
+    return 'Sesi login berakhir. Silakan masuk kembali untuk melanjutkan checkout.'
+  }
+  if (/stok|stock/i.test(error?.message ?? '')) {
+    return 'Stok produk berubah atau sudah habis. Perbarui keranjang sebelum melanjutkan.'
+  }
+  return error instanceof Error ? error.message : 'Permintaan checkout gagal.'
 }
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const orderId = searchParams.get('order')
-  const { cartItems, subtotal, clearCart, updateQuantity } = useCart()
+  const { cartItems, clearCart, updateQuantity } = useCart()
   const { user } = useAuth()
-  const orderLookup = useMemo(() => {
-    if (!orderId) return { order: null, error: '' }
-    try {
-      const savedOrder = readOrders().find((item) => item.id === orderId)
-      return {
-        order: savedOrder ?? null,
-        error: savedOrder ? '' : 'Pesanan tidak ditemukan di perangkat ini.',
-      }
-    } catch (error) {
-      console.error('Pesanan gagal dibaca.', error)
-      return {
-        order: null,
-        error: 'Data pesanan tidak dapat dibaca di perangkat ini.',
-      }
-    }
-  }, [orderId])
+  const [checkoutInfo, setCheckoutInfo] = useState(null)
+  const [infoLoading, setInfoLoading] = useState(true)
+  const [infoError, setInfoError] = useState('')
   const [fulfillment, setFulfillment] = useState('delivery')
   const [form, setForm] = useState(() => getInitialCheckoutForm(user))
-  const [savedAddress, setSavedAddress] = useState(() =>
-    USE_MOCK ? { ...PREVIEW_ADDRESS } : null
-  )
+  const [savedAddress, setSavedAddress] = useState(null)
   const [isAddressEditorOpen, setIsAddressEditorOpen] = useState(true)
-  const [selectedAddons, setSelectedAddons] = useState(() =>
-    USE_MOCK ? ['mini-bear'] : []
-  )
+  const [selectedAddons, setSelectedAddons] = useState([])
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [saving, setSaving] = useState(false)
-  const checkoutZone = STORE_CONFIG.shippingZones.find((zone) => zone.id === form.zoneId)
-  const checkoutShippingFee =
-    fulfillment === 'pickup' ? 0 : checkoutZone?.fee
-  const selectedAddonItems = USE_MOCK
-    ? PREVIEW_ADDONS.filter((addon) => selectedAddons.includes(addon.id))
-    : []
-  const addonsSubtotal = selectedAddonItems.reduce((total, addon) => total + addon.price, 0)
-  const checkoutSubtotal = subtotal + addonsSubtotal
-  const previewBaseAmount =
-    checkoutSubtotal +
-    (typeof checkoutShippingFee === 'number' ? checkoutShippingFee : 0) +
-    STORE_CONFIG.arrangementFee
-  const previewUniqueCode = useMemo(() => {
-    if (cartItems.length === 0) return null
-    try {
-      return getUniqueTransferCode(previewBaseAmount, readOrders())
-    } catch (error) {
-      console.error('Kode unik checkout belum dapat dihitung.', error)
+  const [previewData, setPreviewData] = useState(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    setInfoLoading(true)
+    setInfoError('')
+    getCheckoutInfo()
+      .then((data) => {
+        if (!active) return
+        setCheckoutInfo(data)
+        const firstSlot = data.deliverySlots?.[0]
+        setForm((current) => ({
+          ...current,
+          deliveryDate: current.deliveryDate || data.minDate || '',
+          deliveryTime:
+            current.deliveryTime ||
+            (typeof firstSlot === 'string' ? firstSlot : firstSlot?.value ?? ''),
+        }))
+      })
+      .catch((error) => {
+        if (active) setInfoError(apiErrorMessage(error))
+      })
+      .finally(() => {
+        if (active) setInfoLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const zones = Array.isArray(checkoutInfo?.zones) ? checkoutInfo.zones : []
+  const availableAddons = Array.isArray(checkoutInfo?.addOns)
+    ? checkoutInfo.addOns
+    : EMPTY_ITEMS
+  const checkoutZone = zones.find((zone) => String(zone.id) === String(form.zoneId))
+  // Kota efektif: isian kecamatan/kota, atau nama area zona yang dipilih.
+  const effectiveCity = form.city.trim() || checkoutZone?.area || ''
+  const selectedAddonItems = useMemo(
+    () => availableAddons.filter((addon) => selectedAddons.includes(addon.id)),
+    [availableAddons, selectedAddons]
+  )
+  const selectedAddonIds = useMemo(
+    () => selectedAddonItems.map((addon) => addon.id),
+    [selectedAddonItems]
+  )
+  const previewPayload = useMemo(() => {
+    if (!checkoutInfo || cartItems.length === 0 || !form.deliveryDate) return null
+    if (form.customerName.trim().length < 2 || !isValidPhone(form.phone)) return null
+    if (
+      fulfillment === 'delivery' &&
+      (!form.address.trim() ||
+        !effectiveCity ||
+        !form.postalCode.trim() ||
+        !form.deliveryTime)
+    ) {
       return null
     }
-  }, [cartItems.length, previewBaseAmount])
+    return getOrderPayload({
+      cartItems,
+      selectedAddons: selectedAddonIds,
+      fulfillment,
+      form: { ...form, city: effectiveCity },
+    })
+  }, [
+    cartItems,
+    checkoutInfo,
+    effectiveCity,
+    form,
+    fulfillment,
+    selectedAddonIds,
+  ])
+  const previewKey = JSON.stringify(previewPayload)
+
+  useEffect(() => {
+    let active = true
+    let timer
+    if (!previewPayload) {
+      setPreviewData(null)
+      setPreviewError('')
+      setPreviewLoading(false)
+      return () => {
+        active = false
+      }
+    }
+
+    setPreviewData(null)
+    setPreviewLoading(true)
+    setPreviewError('')
+    timer = window.setTimeout(() => {
+      previewOrder(previewPayload)
+        .then((data) => {
+          if (active) setPreviewData({ ...data, requestKey: previewKey })
+        })
+        .catch((error) => {
+          if (active) setPreviewError(apiErrorMessage(error))
+        })
+        .finally(() => {
+          if (active) setPreviewLoading(false)
+        })
+    }, 300)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [previewKey, previewPayload])
 
   const setField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }))
@@ -260,9 +263,7 @@ export default function CheckoutPage() {
   }
 
   const handleCancelAddressEdit = () => {
-    if (savedAddress) {
-      setForm((current) => ({ ...current, ...savedAddress }))
-    }
+    if (savedAddress) setForm((current) => ({ ...current, ...savedAddress }))
     setIsAddressEditorOpen(false)
   }
 
@@ -287,12 +288,11 @@ export default function CheckoutPage() {
     )
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     const nextErrors = {}
     const name = form.customerName.trim()
     const address = form.address.trim()
-    const selectedZone = STORE_CONFIG.shippingZones.find((zone) => zone.id === form.zoneId)
 
     if (name.length < 2) nextErrors.customerName = 'Masukkan nama pemesan.'
     if (!isValidPhone(form.phone)) {
@@ -301,19 +301,20 @@ export default function CheckoutPage() {
     if (fulfillment === 'delivery' && address.length < 8) {
       nextErrors.address = 'Masukkan alamat pengantaran yang lengkap.'
     }
-    if (fulfillment === 'delivery' && !form.city.trim()) {
+    if (fulfillment === 'delivery' && !effectiveCity) {
       nextErrors.city = 'Masukkan kecamatan atau kota.'
     }
     if (fulfillment === 'delivery' && !/^\d{5}$/.test(form.postalCode.trim())) {
       nextErrors.postalCode = 'Masukkan kode pos 5 digit.'
     }
-    if (fulfillment === 'delivery' && !selectedZone) {
-      nextErrors.zoneId = 'Pilih zona pengantaran.'
-    }
     if (fulfillment === 'delivery' && !form.deliveryTime) {
       nextErrors.deliveryTime = 'Pilih jam pengiriman.'
     }
-    if (!form.deliveryDate || form.deliveryDate < minimumOrderDate()) {
+    if (
+      !form.deliveryDate ||
+      form.deliveryDate < (checkoutInfo?.minDate ?? '') ||
+      (checkoutInfo?.maxDate && form.deliveryDate > checkoutInfo.maxDate)
+    ) {
       nextErrors.deliveryDate =
         'Tanggal tidak memenuhi batas pemesanan. Pilih tanggal yang tersedia.'
     }
@@ -325,102 +326,54 @@ export default function CheckoutPage() {
       return
     }
     if (cartItems.some(({ product }) => product.stock <= 0)) {
-      setSubmitError('Hapus produk yang stoknya belum tersedia sebelum membuat pesanan.')
+      setSubmitError('Stok salah satu produk sudah habis. Perbarui keranjang sebelum melanjutkan.')
+      return
+    }
+    const currentPreview =
+      previewData?.requestKey === previewKey ? previewData : null
+    const hasUniqueCode =
+      checkoutInfo.uniqueCodeEnabled === false ||
+      Number.isFinite(currentPreview?.uniqueCode)
+    if (
+      !currentPreview?.quoteToken ||
+      !Number.isFinite(currentPreview.total) ||
+      !hasUniqueCode
+    ) {
+      setSubmitError(
+        previewError || 'Total pesanan belum tersedia. Periksa kembali detail pesanan.'
+      )
       return
     }
 
     setSubmitError('')
     setSaving(true)
-
     try {
-      const items = [
-        ...cartItems.map(({ product, quantity }) => ({
-          id: product.id,
-          name: product.name,
-          image: product.image,
-          price: product.price,
-          quantity,
-        })),
-        ...selectedAddonItems.map((addon) => ({
-          id: `addon-${addon.id}`,
-          name: addon.name,
-          image: null,
-          price: addon.price,
-          quantity: 1,
-        })),
-      ]
-      const orders = readOrders()
-      const shippingFee = fulfillment === 'delivery' ? selectedZone.fee : 0
-      const arrangementFee = STORE_CONFIG.arrangementFee
-      const baseAmount = checkoutSubtotal + shippingFee + arrangementFee
-      const uniqueCode = getUniqueTransferCode(baseAmount, orders, previewUniqueCode)
-      const createdAt = new Date()
-      const paymentDeadlineAt = new Date(
-        createdAt.getTime() + STORE_CONFIG.paymentDeadlineHours * 60 * 60 * 1000
-      ).toISOString()
-      const dateParts = jakartaDateParts()
-      const newOrder = {
-        id: `ORD-${dateParts.year}${dateParts.month}${dateParts.day}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-        createdAt: createdAt.toISOString(),
-        paymentDeadlineAt,
-        customerName: name,
-        accountName: user?.name ?? name,
-        customerId: user?.id ?? null,
-        customerEmail: user?.email ?? null,
-        phone: form.phone.trim(),
-        fulfillment,
-        address: fulfillment === 'delivery'
-          ? [address, form.city.trim(), form.postalCode.trim()].filter(Boolean).join(', ')
-          : '',
-        city: fulfillment === 'delivery' ? form.city.trim() : '',
-        postalCode: fulfillment === 'delivery' ? form.postalCode.trim() : '',
-        addressNote: fulfillment === 'delivery' ? form.addressNote.trim() : '',
-        zoneId: fulfillment === 'delivery' ? selectedZone.id : '',
-        deliveryDate: form.deliveryDate,
-        deliveryTime: fulfillment === 'delivery' ? form.deliveryTime : '',
-        giftMessage: form.giftMessage.trim(),
-        notes: form.notes.trim(),
-        items,
-        subtotal: checkoutSubtotal,
-        shippingFee,
-        arrangementFee,
-        baseAmount,
-        uniqueCode,
-        total: baseAmount + uniqueCode,
-        status: 'waiting-payment',
-      }
-
-      // TODO: Replace browser storage with the backend order API; server must verify stock,
-      // calculate the authoritative total/code, expire unpaid orders, and release their stock.
-      saveOrders([newOrder, ...orders].slice(0, MAX_SAVED_ORDERS))
-      clearCart()
-      navigate(`/checkout?order=${encodeURIComponent(newOrder.id)}`, { replace: true })
-    } catch (error) {
-      console.error('Pesanan gagal disimpan.', error)
-      setSubmitError(
-        error instanceof Error && error.message.includes('Kode unik')
-          ? error.message
-          : 'Pesanan gagal disimpan. Periksa ruang penyimpanan lalu coba lagi.'
+      const createdOrder = await createOrder(
+        { ...previewPayload, quoteToken: currentPreview.quoteToken }
       )
+      if (!createdOrder.resourceId) {
+        throw new Error('Respons pesanan tidak menyertakan UUID untuk halaman pembayaran.')
+      }
+      clearCart()
+      navigate(`/payment/${encodeURIComponent(createdOrder.resourceId)}`)
+    } catch (error) {
+      setSubmitError(apiErrorMessage(error))
     } finally {
       setSaving(false)
     }
   }
 
-  if (orderLookup.order) {
-    return <OrderConfirmation key={orderLookup.order.id} order={orderLookup.order} />
+  if (infoLoading) {
+    return <p className="mx-auto max-w-[1188px] px-4 py-8 text-sm text-neutral-600" role="status">Memuat informasi checkout...</p>
   }
-
+  if (infoError) {
+    return <p className="mx-auto max-w-[1188px] rounded-xl border border-raspberry/30 bg-white px-4 py-3 text-sm text-raspberry" role="alert">{infoError}</p>
+  }
   if (cartItems.length === 0) {
     return (
       <main className="min-h-[55vh] bg-ivory px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-[1188px]">
           <CheckoutProgress activeStep={1} />
-          {orderLookup.error && (
-            <p role="alert" className="mt-5 border border-raspberry/30 bg-white px-4 py-3 text-sm text-raspberry">
-              {orderLookup.error}
-            </p>
-          )}
           <section className="mt-5 rounded-[16px] border border-[#ebe2d8] bg-white px-5 py-12 text-center">
             <h1 className="font-display text-2xl font-bold italic text-[#4b5232]">
               Keranjangmu masih kosong
@@ -440,6 +393,21 @@ export default function CheckoutPage() {
     )
   }
 
+  const currentPreview =
+    previewData?.requestKey === previewKey ? previewData : null
+  const checkoutShippingFee = fulfillment === 'pickup'
+    ? 0
+    : currentPreview?.shippingFee ?? checkoutZone?.fee
+  const previewUniqueCode = checkoutInfo.uniqueCodeEnabled === false
+    ? 0
+    : currentPreview?.uniqueCode
+  const previewTotal = currentPreview?.total
+  const submitReady = Boolean(
+    currentPreview?.quoteToken &&
+      Number.isFinite(previewTotal) &&
+      Number.isFinite(previewUniqueCode)
+  )
+
   return (
     <CheckoutDetails
       progress={<CheckoutProgress activeStep={1} />}
@@ -452,6 +420,7 @@ export default function CheckoutPage() {
       setFulfillment={setFulfillment}
       updateQuantity={updateQuantity}
       selectedAddons={selectedAddons}
+      availableAddons={availableAddons}
       selectedAddonItems={selectedAddonItems}
       toggleAddon={toggleAddon}
       savedAddress={savedAddress}
@@ -462,11 +431,20 @@ export default function CheckoutPage() {
       handleAddAddress={handleAddAddress}
       checkoutShippingFee={checkoutShippingFee}
       checkoutZone={checkoutZone}
-      subtotal={subtotal}
+      zones={zones}
+      deliverySlots={checkoutInfo.deliverySlots ?? []}
+      cutoffHour={checkoutInfo.cutoffHour}
+      arrangementFee={currentPreview?.arrangementFee ?? checkoutInfo.assemblyFee ?? 0}
+      bankName={STORE_CONFIG.bank.name}
+      subtotal={previewData?.subtotal}
       previewUniqueCode={previewUniqueCode}
-      previewBaseAmount={previewBaseAmount}
-      minimumDeliveryDate={minimumOrderDate()}
+      previewTotal={previewTotal}
+      previewLoading={previewLoading}
+      previewError={previewError}
+      minimumDeliveryDate={checkoutInfo.minDate}
+      maximumDeliveryDate={checkoutInfo.maxDate}
       saving={saving}
+      submitReady={submitReady}
       submitError={submitError}
       onSubmit={handleSubmit}
     />

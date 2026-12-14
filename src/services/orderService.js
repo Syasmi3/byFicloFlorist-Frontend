@@ -1,62 +1,159 @@
-const ORDERS_KEY = 'ficlo_orders'
+import api, { toApiError } from './api'
 
-const isValidOrder = (order) =>
-  order &&
-  typeof order.id === 'string' &&
-  typeof order.customerName === 'string' &&
-  Array.isArray(order.items) &&
-  order.items.every(
-    (item) =>
-      item &&
-      typeof item.id === 'string' &&
-      typeof item.name === 'string' &&
-      Number.isFinite(item.price) &&
-      Number.isInteger(item.quantity) &&
-      item.quantity > 0
-  ) &&
-  Number.isFinite(order.subtotal) &&
-  Number.isFinite(order.shippingFee) &&
-  Number.isFinite(order.arrangementFee) &&
-  Number.isFinite(order.uniqueCode) &&
-  Number.isFinite(order.total) &&
-  typeof order.paymentDeadlineAt === 'string' &&
-  Number.isFinite(Date.parse(order.paymentDeadlineAt))
-
-export function readOrders() {
-  const stored = localStorage.getItem(ORDERS_KEY)
-  if (!stored) return []
-
-  const orders = JSON.parse(stored)
-  if (!Array.isArray(orders) || orders.some((order) => !isValidOrder(order))) {
-    throw new Error('Data pesanan tidak valid.')
+async function request(operation) {
+  try {
+    const { data } = await operation()
+    return data?.data ?? data
+  } catch (error) {
+    throw toApiError(error)
   }
-  return orders
 }
 
-export function saveOrders(orders) {
-  if (!Array.isArray(orders) || orders.some((order) => !isValidOrder(order))) {
-    throw new Error('Data pesanan tidak valid.')
-  }
+const text = (value, fallback = '') =>
+  typeof value === 'string' ? value : fallback
 
-  localStorage.setItem(ORDERS_KEY, JSON.stringify(orders))
-  window.dispatchEvent(new Event('ficlo:orders-updated'))
+const number = (...values) => {
+  const value = values.find(
+    (candidate) =>
+      candidate !== null &&
+      candidate !== undefined &&
+      candidate !== '' &&
+      Number.isFinite(Number(candidate))
+  )
+  return value === undefined ? undefined : Number(value)
 }
 
-export function getCustomerOrders(orders, user) {
-  if (!user?.id && !user?.email) return []
+export function mapCustomerOrder(order = {}) {
+  const customer = order.customer ?? order.user ?? {}
+    const totals =
+    order.totals ?? order.pricing ?? order.summary ?? order.payment ?? {}
+  const sourceItems = Array.isArray(order.items) ? order.items : []
+  const resourceId = order.id ?? order.uuid ?? order.orderId
 
-  return orders
-    .filter(
-      (order) =>
-        (user.id && order.customerId === user.id) ||
-        (user.email &&
-          order.customerEmail?.toLowerCase() === user.email.toLowerCase())
-    )
-    .sort((a, b) => {
-      const aCreatedAt = Date.parse(a.createdAt) || 0
-      const bCreatedAt = Date.parse(b.createdAt) || 0
-      return bCreatedAt - aCreatedAt
-    })
+  return {
+    ...order,
+    resourceId: text(resourceId),
+    id: text(order.orderNumber ?? order.number ?? order.code ?? resourceId),
+    createdAt: order.createdAt ?? order.orderedAt ?? '',
+    status: order.status ?? '',
+    paymentStatus: order.paymentStatus ?? '',
+    paymentDeadlineAt: order.paymentDeadlineAt ?? order.paymentDeadline ?? '',
+    paymentVerifiedAt: order.paymentVerifiedAt ?? order.verifiedAt ?? '',
+    paymentSenderName: order.senderName ?? order.paymentSenderName ?? '',
+    customerName: text(
+      order.recipientName ?? customer.name ?? order.customerName,
+      'Pelanggan'
+    ),
+    recipient: text(order.recipientName ?? customer.name ?? order.customerName),
+    phone: text(order.recipientPhone ?? customer.phone ?? order.phone),
+    fulfillment: order.deliveryMethod ?? order.fulfillment ?? 'delivery',
+    address: text(order.address?.fullAddress ?? order.address ?? order.deliveryAddress),
+    city: text(order.districtCity ?? order.city),
+    postalCode: text(order.postalCode),
+    deliveryDate: order.deliveryDate ?? '',
+    deliveryTime: order.deliverySlot ?? order.deliveryTime ?? '',
+    accountName: text(customer.name ?? order.customerName),
+    items: sourceItems.map((item, index) => ({
+      ...item,
+      id: text(item.id ?? item.productId, `${resourceId ?? 'item'}-${index}`),
+      name: text(item.productName ?? item.name ?? item.product?.name, 'Produk'),
+      image: item.image ?? item.product?.image ?? '',
+      price: number(item.unitPrice, item.price),
+      quantity: number(item.quantity, item.qty),
+      size: text(item.variantName ?? item.variant),
+      color: text(item.color),
+    })),
+    subtotal: number(order.subtotal, totals.subtotal),
+      shippingFee: number(
+      order.shippingFee,
+      order.shipping,
+      totals.shippingFee,
+      totals.shipping?.fee
+    ),
+    arrangementFee: number(order.assemblyFee, order.arrangementFee, totals.assemblyFee),
+        uniqueCode: number(
+      order.uniqueCode,
+      order.uniqueCodeAmount,
+      totals.uniqueCode,
+      totals.uniqueCodeAmount
+    ),
+    total: number(
+      order.total,
+      order.totalAmount,
+      totals.total,
+      totals.totalAmount,
+      totals.grandTotal
+    ),
+    quoteToken: order.quoteToken,
+  }
+}
+
+export async function getCheckoutInfo() {
+  const info = await request(() => api.get('/orders/checkout-info'))
+  return {
+    ...info,
+    zones: Array.isArray(info?.zones)
+      ? info.zones.map((zone) => ({
+          ...zone,
+          fee: number(zone.fee, zone.shippingFee),
+        }))
+      : [],
+    addOns: Array.isArray(info?.addOns) ? info.addOns : [],
+  }
+}
+
+export async function previewOrder(payload) {
+  const preview = await request(() => api.post('/orders/preview', payload))
+  // Backend mengirim angka di dalam `summary`:
+  // summary{subtotal, addOnsTotal, assemblyFee, shipping{fee}, uniqueCode, total}
+  const summary = preview?.summary ?? preview ?? {}
+  const shipping = summary.shipping ?? {}
+  return {
+    ...preview,
+    subtotal: number(summary.subtotal, summary.itemsSubtotal),
+    shippingFee: number(shipping.fee, summary.shippingFee),
+    arrangementFee: number(summary.assemblyFee, summary.arrangementFee),
+    uniqueCode: number(summary.uniqueCode),
+    total: number(summary.total, summary.totalAmount),
+    quoteToken: preview?.quoteToken ?? summary.quoteToken,
+  }
+}
+
+export async function createOrder(payload) {
+  const order = await request(() => api.post('/orders', payload))
+  return mapCustomerOrder(order)
+}
+
+export async function getCustomerOrders(params = { page: 1 }) {
+  const result = await request(() => api.get('/orders', { params }))
+  return {
+    ...result,
+    items: Array.isArray(result?.items) ? result.items.map(mapCustomerOrder) : [],
+  }
+}
+
+export async function getCustomerOrder(id) {
+  const order = await request(() => api.get(`/orders/${encodeURIComponent(id)}`))
+  return mapCustomerOrder(order)
+}
+
+export async function uploadPaymentProof(id, { file, senderName, transferDate }) {
+  const formData = new FormData()
+  formData.append('proof', file)
+  formData.append('senderName', senderName)
+  formData.append('transferDate', transferDate)
+
+  const order = await request(() =>
+    api.post(`/orders/${encodeURIComponent(id)}/payment-proof`, formData)
+  )
+  return mapCustomerOrder(order)
+}
+
+export async function getOrderReceiptData(id) {
+  const receipt = await request(() =>
+    api.get(`/orders/${encodeURIComponent(id)}/receipt/data`)
+  )
+  return mapCustomerOrder(receipt)
 }
 
 export function getOrderStatus(order, now = Date.now()) {
@@ -68,6 +165,7 @@ export function getOrderStatus(order, now = Date.now()) {
   }
   if (
     order.status === 'waiting-payment' &&
+    order.paymentDeadlineAt &&
     Date.parse(order.paymentDeadlineAt) <= now
   ) {
     return 'expired'
@@ -86,23 +184,31 @@ export function isReceiptAvailable(order) {
 
 export function getOrderNotification(order, now = Date.now()) {
   const status = getOrderStatus(order, now)
-  const remainingSeconds = Math.max(
-    0,
-    Math.floor((Date.parse(order.paymentDeadlineAt) - now) / 1000)
-  )
-  const remainingHours = Math.floor(remainingSeconds / 3600)
-  const remainingMinutes = Math.floor((remainingSeconds % 3600) / 60)
-  const remainingTime = remainingHours
-    ? `${remainingHours} jam ${remainingMinutes} menit`
-    : `${remainingMinutes} menit`
-  const productName = order.items[0]?.name
+  const deadline = Date.parse(order.paymentDeadlineAt)
+  const remainingSeconds = Number.isFinite(deadline)
+    ? Math.max(0, Math.floor((deadline - now) / 1000))
+    : null
+  const remainingHours = remainingSeconds === null
+    ? null
+    : Math.floor(remainingSeconds / 3600)
+  const remainingMinutes = remainingSeconds === null
+    ? null
+    : Math.floor((remainingSeconds % 3600) / 60)
+  const remainingTime = remainingSeconds === null
+    ? null
+    : remainingHours
+      ? `${remainingHours} jam ${remainingMinutes} menit`
+      : `${remainingMinutes} menit`
+  const productName = order.items?.[0]?.name
   const preparationMessage = productName
     ? `Florist sedang merangkai ${productName}.`
     : `Florist sedang menyiapkan pesanan ${order.id}.`
   const notifications = {
     'waiting-payment': {
       title: 'Segera selesaikan pembayaran',
-      message: `Pesanan ${order.id} akan kedaluwarsa dalam ${remainingTime}.`,
+      message: remainingTime
+        ? `Pesanan ${order.id} akan kedaluwarsa dalam ${remainingTime}.`
+        : `Selesaikan pembayaran pesanan ${order.id} sebelum batas pembayaran.`,
     },
     'pending-verification': {
       title: 'Bukti pembayaran sedang diverifikasi',

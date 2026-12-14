@@ -3,6 +3,5 @@ export const FEATURES = {
   googleAuth: true,
 }
 
-// true  = pakai data & auth tiruan di browser (untuk develop tanpa backend)
-// false = panggil REST API di VITE_API_BASE_URL
+// true = use browser fixtures for features that still support mock data.
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'

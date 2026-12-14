@@ -59,3 +59,43 @@ nama unduhan `Struk-<id>.pdf`.
 `GET /orders/:id/receipt/data` didokumentasikan mengembalikan objek struk tetapi
 belum mencantumkan field atau bentuk bertingkatnya. Frontend saat ini
 menggunakan pemetaan detail pesanan yang sama untuk merender data struk.
+
+## Tahap B — checkout dan pesanan pelanggan
+
+Endpoint dan body utama (`checkout-info`, `preview`, `orders`, dan
+`payment-proof`) tersedia di ringkasan. Bentuk field turunan berikut belum
+ditetapkan, sehingga perlu contoh payload dari backend:
+
+- `checkout-info.zones`: frontend mengharapkan setiap zona menyediakan `id`,
+  `name` atau `area`, dan `fee`; `deliverySlots` diharapkan berupa string atau
+  objek dengan `value`/`label`; item `addOns` diharapkan memiliki `id`, `name`,
+  dan `price`.
+- Respons `POST /orders/preview`: nama field untuk subtotal, ongkir, biaya
+  rangkai, kode unik, dan total tidak dicantumkan. Service mencoba pemetaan
+  camelCase (`subtotal`, `shippingFee`, `assemblyFee`/`arrangementFee`,
+  `uniqueCode`, `total`) beserta beberapa padanan umum. `quoteToken` disebut
+  eksplisit. Jika angka penting tidak tersedia, checkout tidak mengizinkan
+  pembuatan pesanan.
+- Respons daftar/detail pesanan, create order, upload bukti, dan data struk
+  tidak merinci field identitas UUID versus nomor pesanan, nama pelanggan,
+  item/harga/kuantitas, status pembayaran, waktu tenggat, maupun bentuk
+  `address`/`deliveryMethod`. `orderService` memetakan nama camelCase yang
+  dipakai UI (`orderNumber`, `items[].productId`, `unitPrice`, `quantity`,
+  `paymentDeadlineAt`, dan variasinya); perlu dicocokkan dengan payload
+  aktual.
+- API summary tidak mencantumkan informasi rekening (nama bank, nomor rekening,
+  nama pemilik). Informasi transfer masih memakai nilai konfigurasi contoh yang
+  sudah ada; jangan gunakan untuk transaksi nyata sebelum diganti dengan data
+  resmi atau ditambahkan endpoint/field backend.
+
+Frontend membatasi bukti pembayaran hingga 4 MiB sesuai permintaan, sedangkan
+ringkasan API menyebut batas middleware 5 MiB dan batas Vercel 4,5 MB.
+
+## Rekomendasi produk
+
+`POST /recommendations` mendokumentasikan `budget`, `theme?`, dan `occasion?`,
+serta mewajibkan budget dan minimal tema atau acara. Dokumentasi yang tersedia
+tidak menyebut daftar nilai yang valid untuk `theme` maupun `occasion`, dan
+tidak ditemukan dokumentasi validator backend di folder frontend. Form
+rekomendasi menerima teks tema dan momen tanpa daftar pilihan buatan; konfirmasi
+nilai yang diterima perlu diminta dari kontrak/validator backend.
