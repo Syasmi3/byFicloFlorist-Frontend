@@ -18,7 +18,7 @@ const NAV_LINKS = [
   { label: 'Home', href: '/#home' },
   { label: 'Our Catalog', href: '/#catalog' },
   { label: 'How To Order', href: '/#how-to-order' },
-  { label: 'Create Your Bouquet', href: '/#create-bouquet' },
+  { label: 'Create Your Bouquet', href: '/custom-bouquet', requiresCustomer: true },
   { label: 'Contact Us', href: '/#contact' },
   { label: 'Tanya Rekomendasi', href: '/rekomendasi' },
 ]
@@ -145,6 +145,10 @@ export default function Navbar() {
   const { pathname, hash } = useLocation()
 
   const closeMenu = () => setIsOpen(false)
+  const getNavLinkProps = (link) =>
+    link.requiresCustomer && !isAuthenticated
+      ? { to: '/signin', state: { from: link.href } }
+      : { to: link.href }
 
   useEffect(() => {
     if (!isNotificationsOpen) return undefined
@@ -416,7 +420,7 @@ export default function Navbar() {
           {NAV_LINKS.map((link) => (
             <li key={link.href}>
               <Link
-                to={link.href}
+                {...getNavLinkProps(link)}
                 className="text-base font-bold text-spring-green transition-colors hover:text-brand-green"
               >
                 {link.label}
@@ -429,7 +433,8 @@ export default function Navbar() {
           <LanguageToggle className="hidden xl:flex" />
 
           <Link
-            to="/catalog"
+            to={isAuthenticated ? '/catalog' : '/signin'}
+            state={isAuthenticated ? undefined : { from: '/catalog' }}
             onClick={closeMenu}
             className="inline-flex h-10 items-center rounded-xl bg-brand-gradient px-5 text-sm font-bold text-white transition hover:brightness-95 sm:text-base"
           >
@@ -465,7 +470,7 @@ export default function Navbar() {
           {NAV_LINKS.map((link) => (
             <li key={link.href}>
               <Link
-                to={link.href}
+                {...getNavLinkProps(link)}
                 onClick={closeMenu}
                 className="block py-3 text-base font-bold text-spring-green"
               >
