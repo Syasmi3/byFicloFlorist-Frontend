@@ -1,49 +1,435 @@
-/* Gaya game Create Your Bouquet (dari bouquet-project/css/style.css tim DS), dibatasi ke .cyb */
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Nunito:wght@500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap');
 
-.cyb{--bg:#fff3f3;--panel:#fffafa;--ink:#2a4a38;--soft:#6f8a79;--pink:#e9739b;--pink2:#f8cfdc;--leaf:#3f7a59;--sage:#cfe5d6;--line:#f1c9d4;--stage:#fde6ec;
-  background:var(--bg);color:var(--ink);font:500 15px/1.45 Nunito,system-ui,sans-serif;min-height:100vh}
-.cyb *{box-sizing:border-box}
-.cyb h1{font:italic 600 clamp(28px,5vw,42px)/1 Fraunces,Georgia,serif;margin:0;color:var(--leaf)}
-.cyb header{padding:16px 20px 4px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;max-width:1180px;margin:auto}
-.cyb header p{margin:0;color:var(--soft)}
-.cyb .app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:12px 20px 24px;max-width:1180px;margin:auto}
-@media(max-width:860px){.cyb .app{grid-template-columns:1fr}}
-.cyb .left{display:flex;flex-direction:column;align-items:center;gap:10px}
-.cyb #wrap{width:min(100%,calc((100dvh - 190px)*600/760));min-width:min(100%,300px);aspect-ratio:600/760;position:relative;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff 0,var(--stage) 75%);border:2px solid var(--line);touch-action:none}
-.cyb #sc{position:absolute;left:0;top:0;width:600px;height:760px;transform-origin:0 0}
-.cyb #sc svg{position:absolute;left:0;top:0;width:600px;height:760px;pointer-events:none}
-.cyb .grid small{color:var(--soft);font-weight:700}
-.cyb .it{pointer-events:auto;position:absolute;cursor:grab;user-select:none;-webkit-user-select:none}
-.cyb .it img{width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none;max-width:none}
-.cyb .it.sel{outline:2px dashed var(--pink);outline-offset:4px;border-radius:6px}
-.cyb .tx{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font:600 1em Caveat,cursive;color:#3a6b4d;overflow:hidden;line-height:1.05;pointer-events:none;word-break:break-word}
-.cyb .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.cyb button{font:inherit;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:700}
-.cyb button:hover{border-color:var(--pink)}
-.cyb button:focus-visible,.cyb textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
-.cyb button:disabled{opacity:.4;cursor:default}
-.cyb .primary{background:var(--pink);border-color:var(--pink);color:#fff}
-.cyb .panel{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
-.cyb .order{background:var(--sage);border-radius:16px;padding:12px 14px}
-.cyb .order h2{font:italic 600 21px Fraunces,serif;margin:0 0 2px;color:var(--leaf)}
-.cyb .order p{margin:0 0 8px;color:var(--soft)}
-.cyb .order li{list-style:none;display:flex;gap:8px;align-items:center;padding:2px 0}
-.cyb .order ul{margin:0;padding:0}
-.cyb .order li i{width:18px;height:18px;border-radius:50%;border:2px solid var(--leaf);display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff}
-.cyb .order li.ok i{background:var(--leaf)}
-.cyb .order li.ok span{text-decoration:line-through;color:var(--soft)}
-.cyb .tabs{display:flex;gap:6px;flex-wrap:wrap}
-.cyb .tabs button{padding:6px 12px;font-size:14px}
-.cyb .tabs button[aria-selected=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
-.cyb .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.cyb .grid button{border-radius:16px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--pink2);border-color:transparent;font-size:12px;line-height:1.2}
-.cyb .grid img{height:96px;max-width:100%;object-fit:contain}
-.cyb .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--soft)}
-.cyb textarea{width:100%;font:600 18px Caveat,cursive;border:2px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--bg);color:var(--ink);resize:none}
-.cyb dialog{border:none;border-radius:24px;padding:22px;max-width:min(92vw,420px);background:var(--panel);color:var(--ink);text-align:center}
-.cyb dialog::backdrop{background:#2a4a3899}
-.cyb dialog img{width:100%;border-radius:14px;margin:8px 0}
-.cyb .stars{font-size:34px;color:var(--pink);letter-spacing:4px}
-.cyb .grid button[aria-pressed=true]{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink)}
-.cyb .hint{font-size:13px;color:var(--soft);margin:0}
+.cyb {
+  --bg: var(--color-ivory);
+  --panel: var(--color-white);
+  --ink: var(--color-brand-green);
+  --soft: var(--color-neutral-600);
+  --pink: var(--color-raspberry);
+  --pink2: var(--color-blush);
+  --leaf: var(--color-spring-green);
+  --sage: var(--color-sage);
+  --line: var(--color-sage);
+  --stage: var(--color-blush);
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.cyb * {
+  box-sizing: border-box;
+}
+
+.cyb header {
+  display: flex;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 20px 10px;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.cyb h1 {
+  margin: 0;
+  color: var(--color-raspberry);
+  font-family: var(--font-display);
+  font-size: clamp(30px, 5vw, 48px);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.cyb header p {
+  margin: 0;
+  color: var(--soft);
+}
+
+.cyb .app {
+  display: grid;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 20px 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 400px);
+  gap: 24px;
+}
+
+.cyb .left {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.cyb #wrap {
+  position: relative;
+  width: min(100%, calc((100dvh - 190px) * 600 / 760), 600px);
+  min-width: min(100%, 300px);
+  aspect-ratio: 600 / 760;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: radial-gradient(
+    circle at 50% 35%,
+    var(--color-ivory) 0,
+    var(--stage) 75%
+  );
+  box-shadow: 0 2px 8px var(--color-sage);
+  touch-action: none;
+}
+
+.cyb #sc {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 600px;
+  height: 760px;
+  transform-origin: 0 0;
+}
+
+.cyb #sc svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 600px;
+  height: 760px;
+  pointer-events: none;
+}
+
+.cyb .grid small {
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.cyb .it {
+  position: absolute;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+}
+
+.cyb .it img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.cyb .it.sel {
+  outline: 2px dashed var(--pink);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.cyb .tx {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--color-brand-green);
+  font: 600 1em Caveat, cursive;
+  line-height: 1.05;
+  text-align: center;
+  word-break: break-word;
+  pointer-events: none;
+}
+
+.cyb .tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cyb button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.cyb button:hover {
+  border-color: var(--pink);
+  background: var(--pink2);
+}
+
+.cyb button:focus-visible,
+.cyb textarea:focus-visible {
+  outline: 2px solid var(--color-spring-green);
+  outline-offset: 2px;
+}
+
+.cyb button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cyb .primary {
+  border-color: var(--color-raspberry);
+  background: var(--color-raspberry);
+  color: white;
+}
+
+.cyb .primary:hover {
+  background: var(--color-raspberry);
+  filter: brightness(0.95);
+}
+
+.cyb .panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 16px;
+  background: var(--panel);
+  box-shadow: 0 2px 8px var(--color-sage);
+}
+
+.cyb .order {
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--sage);
+}
+
+.cyb .order h2 {
+  margin: 0 0 2px;
+  color: var(--color-brand-green);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.cyb .order p {
+  margin: 0 0 8px;
+  color: var(--soft);
+}
+
+.cyb .order ul {
+  margin: 0;
+  padding: 0;
+}
+
+.cyb .order li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  list-style: none;
+}
+
+.cyb .order li i {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  place-items: center;
+  border: 1px solid var(--color-spring-green);
+  border-radius: 50%;
+  color: white;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.cyb .order li.ok i {
+  background: var(--color-spring-green);
+}
+
+.cyb .order li.ok span {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+
+.cyb .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cyb .tabs button {
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.cyb .tabs button[aria-selected='true'] {
+  border-color: var(--color-brand-green);
+  background: var(--color-brand-green);
+  color: white;
+}
+
+.cyb .grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cyb .grid button {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border-radius: 12px;
+  padding: 8px 6px;
+  background: var(--panel);
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cyb .grid button:hover,
+.cyb .grid button[aria-pressed='true'] {
+  border-color: var(--pink);
+  background: var(--pink2);
+}
+
+.cyb .grid button[aria-pressed='true'] {
+  box-shadow: 0 0 0 1px var(--pink);
+}
+
+.cyb .grid img {
+  max-width: 100%;
+  height: 96px;
+  object-fit: contain;
+}
+
+.cyb .grid button span,
+.cyb .grid button small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.cyb .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--soft);
+}
+
+.cyb #tot {
+  justify-content: space-between;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.cyb .hint {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.cyb textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 600 18px Caveat, cursive;
+}
+
+.cyb .wrapper-label {
+  margin-bottom: 6px;
+  color: var(--color-brand-green);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cyb #wp {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cyb dialog {
+  width: min(92vw, 420px);
+  max-width: 420px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px;
+  background: var(--panel);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 8px 24px var(--color-sage);
+}
+
+.cyb dialog::backdrop {
+  background: var(--color-brand-green);
+  opacity: 0.6;
+}
+
+.cyb dialog img {
+  width: 100%;
+  margin: 8px 0;
+  border-radius: 12px;
+}
+
+.cyb .stars {
+  color: var(--pink);
+  font-size: 34px;
+  letter-spacing: 4px;
+}
+
+.cyb #rt {
+  margin: 4px 0;
+  color: var(--color-raspberry);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.cyb #bill {
+  margin: 6px 0;
+  text-align: left;
+}
+
+@media (max-width: 860px) {
+  .cyb .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .cyb header {
+    padding: 18px 16px 6px;
+  }
+
+  .cyb .app {
+    gap: 16px;
+    padding: 12px 16px 20px;
+  }
+
+  .cyb .panel {
+    padding: 12px;
+  }
+
+  .cyb .tools {
+    gap: 6px;
+  }
+
+  .cyb .tools button {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+}

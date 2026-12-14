@@ -45,10 +45,10 @@ export default function CustomBouquetPage() {
             <textarea id="mt" rows={2} maxLength={60} />
           </div>
           <div>
-            <p className="hint" style={{ margin: '0 0 6px' }}>Pembungkus</p>
-            <div className="grid" id="wp" style={{ gridTemplateColumns: 'repeat(4,1fr)' }} />
+            <p className="hint wrapper-label">Pembungkus</p>
+            <div className="grid" id="wp" />
           </div>
-          <div className="row" id="tot" style={{ justifyContent: 'space-between', fontWeight: 800, color: 'var(--ink)', fontSize: 16 }} />
+          <div className="row" id="tot" />
           <div className="row">
             <button type="button" id="done" className="primary">Serahkan buket</button>
             <button type="button" id="clr">Mulai ulang</button>
@@ -59,9 +59,9 @@ export default function CustomBouquetPage() {
 
       <dialog id="dlg">
         <div className="stars" id="st" />
-        <h2 id="rt" style={{ font: 'italic 600 24px Fraunces,serif', margin: '4px 0', color: 'var(--leaf)' }} />
+        <h2 id="rt" />
         <p id="rd" className="hint" />
-        <div id="bill" className="hint" style={{ textAlign: 'left', margin: '6px 0' }} />
+        <div id="bill" className="hint" />
         <img id="ri" alt="Buket hasil rangkaianmu" />
         <p className="hint">Tekan lama atau klik kanan gambar untuk menyimpan.</p>
         <button type="button" className="primary" id="cl">Lanjut merangkai</button>
