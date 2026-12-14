@@ -25,7 +25,8 @@ const number = (...values) => {
 
 export function mapCustomerOrder(order = {}) {
   const customer = order.customer ?? order.user ?? {}
-  const totals = order.totals ?? order.pricing ?? {}
+    const totals =
+    order.totals ?? order.pricing ?? order.summary ?? order.payment ?? {}
   const sourceItems = Array.isArray(order.items) ? order.items : []
   const resourceId = order.id ?? order.uuid ?? order.orderId
 
@@ -63,10 +64,26 @@ export function mapCustomerOrder(order = {}) {
       color: text(item.color),
     })),
     subtotal: number(order.subtotal, totals.subtotal),
-    shippingFee: number(order.shippingFee, order.shipping, totals.shippingFee),
+      shippingFee: number(
+      order.shippingFee,
+      order.shipping,
+      totals.shippingFee,
+      totals.shipping?.fee
+    ),
     arrangementFee: number(order.assemblyFee, order.arrangementFee, totals.assemblyFee),
-    uniqueCode: number(order.uniqueCode, order.uniqueCodeAmount, totals.uniqueCode),
-    total: number(order.total, order.totalAmount, totals.total),
+        uniqueCode: number(
+      order.uniqueCode,
+      order.uniqueCodeAmount,
+      totals.uniqueCode,
+      totals.uniqueCodeAmount
+    ),
+    total: number(
+      order.total,
+      order.totalAmount,
+      totals.total,
+      totals.totalAmount,
+      totals.grandTotal
+    ),
     quoteToken: order.quoteToken,
   }
 }
@@ -87,23 +104,18 @@ export async function getCheckoutInfo() {
 
 export async function previewOrder(payload) {
   const preview = await request(() => api.post('/orders/preview', payload))
-  const delivery = preview.delivery ?? preview.shipping ?? {}
-  const costs = preview.costs ?? preview.fees ?? {}
+  // Backend mengirim angka di dalam `summary`:
+  // summary{subtotal, addOnsTotal, assemblyFee, shipping{fee}, uniqueCode, total}
+  const summary = preview?.summary ?? preview ?? {}
+  const shipping = summary.shipping ?? {}
   return {
     ...preview,
-    subtotal: number(preview.subtotal, preview.itemsSubtotal),
-    shippingFee: number(
-      preview.shippingFee,
-      delivery.fee,
-      delivery.shippingFee
-    ),
-    arrangementFee: number(
-      preview.assemblyFee,
-      preview.arrangementFee,
-      costs.assemblyFee
-    ),
-    uniqueCode: number(preview.uniqueCode, preview.uniqueTransferCode, costs.uniqueCode),
-    total: number(preview.total, preview.totalAmount, costs.total),
+    subtotal: number(summary.subtotal, summary.itemsSubtotal),
+    shippingFee: number(shipping.fee, summary.shippingFee),
+    arrangementFee: number(summary.assemblyFee, summary.arrangementFee),
+    uniqueCode: number(summary.uniqueCode),
+    total: number(summary.total, summary.totalAmount),
+    quoteToken: preview?.quoteToken ?? summary.quoteToken,
   }
 }
 

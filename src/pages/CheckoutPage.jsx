@@ -9,7 +9,6 @@ import {
   getCheckoutInfo,
   previewOrder,
 } from '../services/orderService'
-import { formatRupiah } from '../utils/format'
 
 const EMPTY_ITEMS = []
 
@@ -82,10 +81,16 @@ function getOrderPayload({
     items: cartItems.map(({ product, quantity }) => ({
       productId: product.id,
       ...(product.variantKey ? { variantKey: product.variantKey } : {}),
-      ...(product.color ? { color: product.color } : {}),
+            ...(product.color && (!Array.isArray(product.color) || product.color.length)
+        ? {
+            color: Array.isArray(product.color)
+              ? product.color.join(',')
+              : product.color,
+          }
+        : {}),
       qty: quantity,
     })),
-    addOns: selectedAddons.map((id) => ({ id, qty: 1 })),
+    addOns: selectedAddons.map((id) => ({ id })),
     deliveryMethod: fulfillment,
     recipientName: form.customerName.trim(),
     recipientPhone: form.phone.trim(),
@@ -95,7 +100,6 @@ function getOrderPayload({
           districtCity: form.city.trim(),
           postalCode: form.postalCode.trim(),
           landmark: form.addressNote.trim(),
-          zoneId: form.zoneId,
           deliverySlot: form.deliveryTime,
         }
       : {}),
@@ -167,7 +171,9 @@ export default function CheckoutPage() {
   const availableAddons = Array.isArray(checkoutInfo?.addOns)
     ? checkoutInfo.addOns
     : EMPTY_ITEMS
-  const checkoutZone = zones.find((zone) => zone.id === form.zoneId)
+  const checkoutZone = zones.find((zone) => String(zone.id) === String(form.zoneId))
+  // Kota efektif: isian kecamatan/kota, atau nama area zona yang dipilih.
+  const effectiveCity = form.city.trim() || checkoutZone?.area || ''
   const selectedAddonItems = useMemo(
     () => availableAddons.filter((addon) => selectedAddons.includes(addon.id)),
     [availableAddons, selectedAddons]
@@ -182,9 +188,8 @@ export default function CheckoutPage() {
     if (
       fulfillment === 'delivery' &&
       (!form.address.trim() ||
-        !form.city.trim() ||
+        !effectiveCity ||
         !form.postalCode.trim() ||
-        !form.zoneId ||
         !form.deliveryTime)
     ) {
       return null
@@ -193,11 +198,12 @@ export default function CheckoutPage() {
       cartItems,
       selectedAddons: selectedAddonIds,
       fulfillment,
-      form,
+      form: { ...form, city: effectiveCity },
     })
   }, [
     cartItems,
     checkoutInfo,
+    effectiveCity,
     form,
     fulfillment,
     selectedAddonIds,
@@ -287,7 +293,6 @@ export default function CheckoutPage() {
     const nextErrors = {}
     const name = form.customerName.trim()
     const address = form.address.trim()
-    const selectedZone = zones.find((zone) => zone.id === form.zoneId)
 
     if (name.length < 2) nextErrors.customerName = 'Masukkan nama pemesan.'
     if (!isValidPhone(form.phone)) {
@@ -296,14 +301,11 @@ export default function CheckoutPage() {
     if (fulfillment === 'delivery' && address.length < 8) {
       nextErrors.address = 'Masukkan alamat pengantaran yang lengkap.'
     }
-    if (fulfillment === 'delivery' && !form.city.trim()) {
+    if (fulfillment === 'delivery' && !effectiveCity) {
       nextErrors.city = 'Masukkan kecamatan atau kota.'
     }
     if (fulfillment === 'delivery' && !/^\d{5}$/.test(form.postalCode.trim())) {
       nextErrors.postalCode = 'Masukkan kode pos 5 digit.'
-    }
-    if (fulfillment === 'delivery' && !selectedZone) {
-      nextErrors.zoneId = 'Pilih zona pengantaran.'
     }
     if (fulfillment === 'delivery' && !form.deliveryTime) {
       nextErrors.deliveryTime = 'Pilih jam pengiriman.'

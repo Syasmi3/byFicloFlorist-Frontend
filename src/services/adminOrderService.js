@@ -21,29 +21,48 @@ const number = (...values) => {
       candidate !== '' &&
       Number.isFinite(Number(candidate))
   )
-  return value === undefined ? 0 : Number(value)
+  return value === undefined ? undefined : Number(value)
 }
 
 const statusLabels = {
   'waiting-payment': 'Menunggu Pembayaran',
-  waiting_payment: 'Menunggu Pembayaran',
+  'pending-payment': 'Menunggu Pembayaran',
   'pending-verification': 'Menunggu Verifikasi',
-  pending_verification: 'Menunggu Verifikasi',
+  'awaiting-verification': 'Menunggu Verifikasi',
   verified: 'Diproses',
-  payment_verified: 'Diproses',
+  'payment-verified': 'Diproses',
   processing: 'Diproses',
-  in_progress: 'Diproses',
+  'in-progress': 'Diproses',
   shipped: 'Dikirim',
-  in_transit: 'Dikirim',
+  'in-transit': 'Dikirim',
   completed: 'Selesai',
   delivered: 'Selesai',
   rejected: 'Ditolak',
   expired: 'Kedaluwarsa',
   cancelled: 'Dibatalkan',
+  canceled: 'Dibatalkan',
+}
+
+function statusKey(value) {
+  return typeof value === 'string'
+    ? value.trim().toLowerCase().replace(/_/g, '-')
+    : value
 }
 
 function displayStatus(value) {
-  return statusLabels[value] ?? value ?? 'Status tidak diketahui'
+  const key = statusKey(value)
+  return statusLabels[key] ?? value ?? 'Status tidak diketahui'
+}
+
+function mapStatusCounts(counts) {
+  if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return counts ?? {}
+
+  return Object.entries(counts).reduce((mapped, [status, count]) => {
+    const key = displayStatus(status)
+    const amount = number(count) ?? 0
+    mapped[key] = (mapped[key] ?? 0) + amount
+    return mapped
+  }, {})
 }
 
 function displayDate(value) {
@@ -61,27 +80,40 @@ function displayDate(value) {
 
 export function mapAdminOrder(order = {}) {
   const customer = order.customer ?? order.user ?? {}
-  const totals = order.totals ?? order.pricing ?? {}
+  const summary = order.summary ?? {}
+  const totals = order.totals ?? order.pricing ?? summary
+  const shipping = order.shipping ?? {}
+  const payment = order.payment ?? {}
   const items = Array.isArray(order.items) ? order.items : []
-  const shippingZone = order.shippingZone ?? order.zone ?? {}
+  const shippingZone = shipping.zone ?? order.shippingZone ?? order.zone ?? {}
   const history = order.history ?? order.statusHistory ?? []
   const resourceId = order.id ?? order.uuid ?? order.orderId
   const id = order.orderNumber ?? order.number ?? order.code ?? resourceId
+  const address =
+    order.address ??
+    shipping.address ??
+    order.deliveryAddress ??
+    shipping.deliveryAddress
+  const addressText =
+    typeof address === 'string'
+      ? address
+      : address?.fullAddress ??
+        address?.address ??
+        [
+          address?.landmark,
+          address?.districtCity,
+          address?.postalCode,
+        ].filter((part) => typeof part === 'string' && part.trim()).join(', ')
 
   return {
     ...order,
     resourceId: text(resourceId),
     id: text(id),
     status: displayStatus(order.status),
+    paymentStatus: statusKey(order.paymentStatus),
     customer: text(customer.name ?? order.customerName ?? order.recipientName, '—'),
     phone: text(customer.phone ?? order.customerPhone ?? order.recipientPhone, '—'),
-    address: text(
-      order.address?.fullAddress ??
-        order.address ??
-        order.deliveryAddress?.fullAddress ??
-        order.deliveryAddress,
-      '—'
-    ),
+    address: text(addressText, '—'),
     customerNote: text(order.customerNote ?? order.note),
     date: displayDate(order.createdAt ?? order.orderedAt ?? order.date),
     createdAt: text(order.createdAt ?? order.orderedAt ?? order.date),
@@ -97,14 +129,61 @@ export function mapAdminOrder(order = {}) {
       unitPrice: number(item.unitPrice, item.price),
       subtotal: number(item.subtotal, item.lineTotal),
     })),
-    subtotal: number(order.subtotal, totals.subtotal, order.itemsSubtotal),
-    shipping: number(order.shippingFee, order.shipping, totals.shippingFee),
-    arrangementFee: number(order.assemblyFee, order.arrangementFee, totals.assemblyFee),
-    uniqueCode: number(order.uniqueCode, order.uniqueCodeAmount, totals.uniqueCode),
-    totalAmount: number(order.totalAmount, order.total, totals.total),
-    shippingZone: text(shippingZone.name ?? order.shippingZoneName ?? order.zoneName, '—'),
-    paymentMethod: text(order.paymentMethod?.label ?? order.paymentMethod, '—'),
-    paymentProof: order.paymentProof ?? null,
+    subtotal: number(
+      order.subtotal,
+      summary.subtotal,
+      totals.subtotal,
+      order.itemsSubtotal
+    ),
+    shipping: number(
+      order.shippingFee,
+      typeof order.shipping === 'number' ? order.shipping : undefined,
+      shipping.fee,
+      shipping.shippingFee,
+      summary.shippingFee,
+      totals.shippingFee
+    ),
+    arrangementFee: number(
+      order.assemblyFee,
+      order.arrangementFee,
+      summary.assemblyFee,
+      summary.arrangementFee,
+      totals.assemblyFee
+    ),
+    uniqueCode: number(
+      order.uniqueCode,
+      order.uniqueCodeAmount,
+      summary.uniqueCode,
+      totals.uniqueCode
+    ),
+    totalAmount: number(
+      order.totalAmount,
+      order.total,
+      summary.total,
+      totals.total
+    ),
+    shippingZone: text(
+      shippingZone.name ??
+        shippingZone ??
+        shipping.zoneName ??
+        order.shippingZoneName ??
+        order.zoneName,
+      '—'
+    ),
+    paymentMethod: text(
+      payment.method?.label ??
+        payment.method ??
+        payment.paymentMethod?.label ??
+        payment.paymentMethod ??
+        order.paymentMethod?.label ??
+        order.paymentMethod,
+      '—'
+    ),
+    paymentProof:
+      order.paymentProof ??
+      payment.proof ??
+      payment.paymentProof ??
+      null,
     verifiedAt: order.verifiedAt ?? order.paymentVerifiedAt ?? null,
     rejectionReason: order.rejectionReason ?? order.rejection?.note ?? '',
     history: Array.isArray(history)
@@ -129,6 +208,7 @@ export async function getAdminOrders(params) {
   return {
     ...data,
     items: Array.isArray(data?.items) ? data.items.map(mapAdminOrder) : [],
+    counts: mapStatusCounts(data?.counts),
   }
 }
 
