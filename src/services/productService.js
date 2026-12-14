@@ -24,7 +24,7 @@ const imageFiles = import.meta.glob('../assets/{best-seller,our-katalog}/*.{jpg,
   eager: true,
   import: 'default',
 })
-const resolveImage = (key) =>
+export const resolveImage = (key) =>
   !key ? null : /^https?:\/\//.test(key) ? key : imageFiles[`../assets/${key}`] ?? null
 
 export const EMPTY_QUERY = {

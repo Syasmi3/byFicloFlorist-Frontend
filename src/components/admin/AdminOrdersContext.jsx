@@ -17,6 +17,7 @@ export function AdminOrdersProvider({ children }) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(0)
   const [counts, setCounts] = useState({})
+  const [cards, setCards] = useState({})
   const [selectedOrder, setSelectedOrder] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
@@ -31,6 +32,7 @@ export function AdminOrdersProvider({ children }) {
       setPage(Number(result.page) || Number(params.page) || 1)
       setPageSize(Number(result.pageSize) || result.items.length)
       setCounts(result.counts ?? {})
+      setCards(result.cards ?? {})
       return result
     } catch (requestError) {
       setError(requestError.message)
@@ -70,7 +72,7 @@ export function AdminOrdersProvider({ children }) {
     setSelectedOrder(updatedOrder)
     setOrders((current) =>
       current.map((order) =>
-        order.resourceId === updatedOrder.resourceId ? updatedOrder : order
+        order.resourceId === updatedOrder.resourceId ? { ...order, ...updatedOrder } : order
       )
     )
     return updatedOrder
@@ -86,6 +88,7 @@ export function AdminOrdersProvider({ children }) {
         page,
         pageSize,
         counts,
+        cards,
         selectedOrder,
         detailLoading,
         detailError,
