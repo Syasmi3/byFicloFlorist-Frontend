@@ -20,7 +20,6 @@ const NAV_LINKS = [
   { label: 'How To Order', href: '/#how-to-order' },
   { label: 'Create Your Bouquet', href: '/custom-bouquet', requiresCustomer: true },
   { label: 'Contact Us', href: '/#contact' },
-  { label: 'Tanya Rekomendasi', href: '/rekomendasi' },
 ]
 
 const CUSTOMER_NAV_LINKS = [
@@ -28,7 +27,6 @@ const CUSTOMER_NAV_LINKS = [
   { label: 'My Cart', to: '/cart' },
   { label: 'My Orders', to: '/orders' },
   { label: 'Custome Bouquet', to: '/custom-bouquet' },
-  { label: 'Tanya Rekomendasi', to: '/rekomendasi' },
 ]
 
 function GlobeIcon() {
