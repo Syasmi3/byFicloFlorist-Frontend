@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import adminLogo from '../assets/admin/ec5a2.png'
 import adminAvatar from '../assets/admin/8e1a4.png'
 import searchIcon from '../assets/admin/9cbde.svg'
@@ -96,6 +96,7 @@ function NotificationPanel({ items, unread, awaiting, onItem, onReadAll, onQueue
 export default function AdminLayout() {
   const { logout } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [notifications, setNotifications] = useState({ items: [], unread: 0 })
   const [awaiting, setAwaiting] = useState(0)
@@ -151,7 +152,10 @@ export default function AdminLayout() {
   function submitSearch(event) {
     event.preventDefault()
     const q = search.trim()
-    navigate(q ? `/admin/pesanan?q=${encodeURIComponent(q)}` : '/admin/pesanan')
+    // Di halaman Produk/Inventaris kotak cari mencari produk; selain itu mencari pesanan.
+    if (pathname.startsWith('/admin/produk')) navigate(`/admin/produk${q ? `?q=${encodeURIComponent(q)}` : ''}`)
+    else if (pathname.startsWith('/admin/inventaris')) navigate(`/admin/inventaris${q ? `?q=${encodeURIComponent(q)}` : ''}`)
+    else navigate(q ? `/admin/pesanan?q=${encodeURIComponent(q)}` : '/admin/pesanan')
   }
 
   function handleLogout() {

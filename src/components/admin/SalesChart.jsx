@@ -22,7 +22,7 @@ export function compactRupiah(value) {
 }
 
 // Puncak sumbu Y yang "bulat", dibagi 3 garis seperti di Figma (0, 500 rb, 1 jt, 1,5 jt).
-function niceTop(max) {
+export function niceTop(max) {
   if (max <= 0) return 1500000
   const raw = max / 3
   const power = 10 ** Math.floor(Math.log10(raw))
@@ -131,6 +131,62 @@ export default function SalesChart({ series = [], monthly = false }) {
         <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-sm text-neutral-500">
           Belum ada pesanan Selesai pada periode ini.
         </p>
+      )}
+    </div>
+  )
+}
+
+/** Grafik batang (halaman Laporan): batang tertinggi berwarna pink dengan label nominal di atasnya. */
+export function SalesBarChart({ series = [], monthly = false }) {
+  const [hover, setHover] = useState(null)
+  const values = series.map((s) => Number(s.revenue) || 0)
+  const top = niceTop(Math.max(0, ...values))
+  const innerW = W - PAD.left - PAD.right
+  const innerH = H - PAD.top - PAD.bottom - 20
+  const base = H - PAD.bottom
+  const slot = series.length ? innerW / series.length : innerW
+  const barW = Math.min(90, slot * 0.52)
+  const peak = values.every((v) => v === 0) ? -1 : values.indexOf(Math.max(...values))
+  const active = hover ?? peak
+  const ticks = [0, 1, 2, 3].map((i) => ({ value: (top / 3) * i, y: base - (innerH / 3) * i }))
+
+  return (
+    <div className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Grafik batang penjualan">
+        {ticks.map((t) => (
+          <g key={t.y}>
+            <line x1={PAD.left - 6} x2={W - PAD.right + 10} y1={t.y} y2={t.y} stroke="#F3E2E6" strokeWidth="2" />
+            <text x={10} y={t.y + 7} fontSize="22" fill="#8A8580">{compactRupiah(t.value)}</text>
+          </g>
+        ))}
+        {series.map((s, i) => {
+          const h = (values[i] / top) * innerH
+          const x = PAD.left + slot * i + (slot - barW) / 2
+          return (
+            <g key={s.period} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+              <rect x={PAD.left + slot * i} y={PAD.top} width={slot} height={base - PAD.top} fill="transparent" />
+              {h > 0 && <rect x={x} y={base - h} width={barW} height={h} rx="10" fill={i === active ? '#E8A2B6' : '#7C884C'} />}
+              <text x={x + barW / 2} y={H - 10} fontSize="22" fill="#6B6762" textAnchor="middle">{periodLabel(s.period)}</text>
+              <title>{`${periodLabel(s.period)}: ${formatRupiah(values[i])} (${s.orders ?? 0} pesanan)`}</title>
+            </g>
+          )
+        })}
+        {active >= 0 && (() => {
+          const label = `${monthly ? `${periodLabel(series[active].period)} · ` : ''}${formatRupiah(values[active])}`
+          const w = label.length * 12 + 40
+          const cx = PAD.left + slot * active + slot / 2
+          const y = Math.max(2, base - (values[active] / top) * innerH - 58)
+          const x = Math.min(W - w - 4, Math.max(4, cx - w / 2))
+          return (
+            <g pointerEvents="none">
+              <rect x={x} y={y} width={w} height="44" rx="22" fill="#fff" stroke="#F3E2E6" strokeWidth="2" />
+              <text x={x + w / 2} y={y + 29} fontSize="21" fontWeight="700" fill="#4A4A4A" textAnchor="middle">{label}</text>
+            </g>
+          )
+        })()}
+      </svg>
+      {peak < 0 && (
+        <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-sm text-neutral-500">Belum ada pesanan Selesai pada periode ini.</p>
       )}
     </div>
   )

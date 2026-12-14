@@ -9,6 +9,7 @@ const statusStyles = {
   Selesai: 'bg-[#E8EDDA] text-[#5E6B33]',
   Terbit: 'bg-blush text-raspberry',
   LUNAS: 'bg-[#E8EDDA] text-[#5E6B33]',
+  Tersedia: 'bg-[#E8EDDA] text-[#5E6B33]',
   Menipis: 'bg-[#FCEFD3] text-[#9A6412]',
   Habis: 'bg-blush text-raspberry',
   Ditolak: 'bg-[#F9DCDA] text-[#B5352F]',

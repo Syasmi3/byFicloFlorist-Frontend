@@ -1,43 +1,49 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AdminCard, AdminNotice } from '../../components/admin/AdminOrderUI'
-import {
-  NumberCell,
-  Pager,
-  StockBadge,
-  StockSearch,
-  StockStats,
-  StockStatusTabs,
-  Toggle,
-  ghostBtn,
-  inputClass,
-  primaryBtn,
-} from '../../components/admin/AdminStockUI'
-import { INVENTORY_CATEGORIES, adminInventoryService } from '../../services/adminCatalogService'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { AdminBanner, AdminModal, AdminNotice, AdminPageTitle, AdminStatusBadge, AdminToast, adminButton } from '../../components/admin/AdminOrderUI'
+import { Pager, SearchPill, StatCard, StatusPills, Stepper, Toggle } from '../../components/admin/AdminStockUI'
+import { STOCK_STATUS, adminInventoryService } from '../../services/adminCatalogService'
 import { formatRupiah } from '../../utils/format'
+import { inventoryImage, swatchBg, swatchColor } from '../../utils/inventoryImage'
 
-const PAGE_SIZE = 20
-const emptyForm = { name: '', category: INVENTORY_CATEGORIES[0], price: '', stock: '', minStock: '5' }
+const PAGE_SIZE = 10
 
-// Inventaris bahan (bunga, daun, pita, pembungkus, aksesori).
-// Ini stok yang dipakai game Create Your Bouquet: item habis otomatis hilang dari game.
+export function InventoryThumb({ item, size = 'h-16 w-16' }) {
+  const src = inventoryImage(item)
+  return (
+    <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-2xl ${size}`} style={{ background: swatchBg(item.category) }}>
+      {src ? (
+        <img src={src} alt="" className="h-full w-full object-contain p-1" loading="lazy" />
+      ) : (
+        <span className="h-1/2 w-1/2 rounded-full" style={{ background: swatchColor(item.category) }} />
+      )}
+    </span>
+  )
+}
+
 export default function AdminInventoryPage() {
-  const [data, setData] = useState({ items: [], total: 0, stats: null })
-  const [query, setQuery] = useState({ q: '', status: '', page: 1 })
-  const [drafts, setDrafts] = useState({})
+  const navigate = useNavigate()
+  const location = useLocation()
+  const urlQ = new URLSearchParams(location.search).get('q') ?? ''
+  const [query, setQuery] = useState({ q: urlQ, status: '', page: 1 })
+  // kotak cari di header mengirim ?q=...
+  useEffect(() => {
+    setQuery((cur) => (cur.q === urlQ ? cur : { ...cur, q: urlQ, page: 1 }))
+  }, [urlQ])
+  const [data, setData] = useState({ items: [], total: 0, stats: {} })
   const [loading, setLoading] = useState(true)
-  const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState(emptyForm)
+  const [busyId, setBusyId] = useState(null)
+  const [toDelete, setToDelete] = useState(null)
+  const [toast, setToast] = useState(location.state?.toast ?? null)
+  const closeToast = useCallback(() => setToast(null), [])
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     setError('')
     try {
-      const res = await adminInventoryService.list({ ...query, limit: PAGE_SIZE })
-      setData({ items: res.items ?? [], total: res.total ?? 0, stats: res.stats })
-      setDrafts({})
+      const result = await adminInventoryService.list({ ...query, limit: PAGE_SIZE })
+      setData({ items: result.items ?? [], total: result.total ?? 0, stats: result.stats ?? {} })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -45,215 +51,173 @@ export default function AdminInventoryPage() {
     }
   }, [query])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+  }, [load])
 
-  const onSearch = useCallback((q) => setQuery((prev) => (prev.q === q ? prev : { ...prev, q, page: 1 })), [])
+  const replace = (updated) => setData((d) => ({ ...d, items: d.items.map((i) => (i.id === updated.id ? updated : i)) }))
 
-  const draftOf = (it) => drafts[it.id] ?? { price: String(it.price), stock: String(it.stock), minStock: String(it.minStock) }
-  const setDraft = (it, key, value) => setDrafts((prev) => ({ ...prev, [it.id]: { ...draftOf(it), [key]: value } }))
-  const changed = (it) => {
-    const d = drafts[it.id]
-    return d && (Number(d.price) !== it.price || Number(d.stock) !== it.stock || Number(d.minStock) !== it.minStock)
-  }
-
-  // Ganti satu baris saja setelah aksi kecil (+/−), supaya tabel tidak berkedip.
-  const replaceItem = (updated) =>
-    setData((prev) => ({ ...prev, items: prev.items.map((i) => (i.id === updated.id ? updated : i)) }))
-
-  async function run(id, action, successMessage, { reload = true } = {}) {
+  async function run(id, action, successToast) {
     setBusyId(id)
-    setError('')
-    setNotice('')
     try {
-      const result = await action()
-      if (successMessage) setNotice(successMessage)
-      if (reload) await load()
-      else if (result?.id) replaceItem(result)
+      const updated = await action()
+      if (updated?.id) replace(updated)
+      if (successToast) setToast({ tone: 'success', ...successToast })
+      load(true) // perbarui kartu statistik
     } catch (err) {
-      setError(err.message)
+      setToast({ tone: 'error', title: 'Perubahan gagal disimpan', message: err.message })
     } finally {
       setBusyId(null)
     }
   }
 
-  function adjust(it, delta) {
-    setDrafts((prev) => {
-      const next = { ...prev }
-      delete next[it.id]
-      return next
-    })
-    run(it.id, () => adminInventoryService.adjust(it.id, delta), '', { reload: false })
-  }
-
-  function save(it) {
-    const d = draftOf(it)
-    const payload = { price: Number(d.price), stock: Number(d.stock), minStock: Number(d.minStock) }
-    if (Object.values(payload).some((n) => !Number.isInteger(n) || n < 0)) {
-      setError('Harga, stok, dan minimum stok harus angka bulat 0 atau lebih.')
-      return
+  async function confirmDelete() {
+    const item = toDelete
+    setBusyId(item.id)
+    try {
+      await adminInventoryService.remove(item.id)
+      setToDelete(null)
+      setToast({ tone: 'success', title: 'Item berhasil dihapus', message: `${item.name} tidak lagi muncul di game.` })
+      load(true)
+    } catch (err) {
+      setToDelete(null)
+      setToast({ tone: 'error', title: 'Item tidak dapat dihapus', message: err.message })
+    } finally {
+      setBusyId(null)
     }
-    run(it.id, () => adminInventoryService.update(it.id, payload), `Perubahan "${it.name}" disimpan.`)
   }
 
-  function toggleActive(it, active) {
-    run(it.id, () => adminInventoryService.update(it.id, { active }), active ? `"${it.name}" ditampilkan di game.` : `"${it.name}" disembunyikan dari game.`)
-  }
-
-  function remove(it) {
-    if (!window.confirm(`Hapus "${it.name}" dari inventaris?`)) return
-    run(it.id, () => adminInventoryService.remove(it.id), `"${it.name}" dihapus.`)
-  }
-
-  async function create(event) {
-    event.preventDefault()
-    const payload = {
-      name: form.name.trim(),
-      category: form.category,
-      price: Number(form.price),
-      stock: Number(form.stock || 0),
-      minStock: Number(form.minStock || 0),
-    }
-    if (payload.name.length < 2 || !Number.isInteger(payload.price) || payload.price < 0) {
-      setError('Isi nama item (min. 2 huruf) dan harga satuan yang valid.')
-      return
-    }
-    await run('new', () => adminInventoryService.create(payload), `"${payload.name}" ditambahkan ke inventaris.`)
-    setForm(emptyForm)
-    setShowForm(false)
-  }
+  const s = data.stats
+  const pills = [
+    { value: '', label: 'Semua', count: s.total },
+    { value: 'available', label: 'Tersedia', count: s.available },
+    { value: 'low', label: 'Menipis', count: s.low },
+    { value: 'out', label: 'Habis', count: s.out },
+  ]
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-6 pb-24">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-green">Bahan rangkai</p>
-          <h1 className="mt-1 font-display text-3xl italic text-raspberry">Inventaris</h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Stok bahan untuk game Create Your Bouquet. Item yang habis otomatis tidak muncul di game.
+          <AdminPageTitle>Inventaris &amp; Stok</AdminPageTitle>
+          <p className="mt-1 text-lg text-neutral-600">
+            Kelola harga, stok, dan ambang minimum item. Item aktif otomatis tampil di game Create Your Bouquet.
           </p>
         </div>
-        <button type="button" className={primaryBtn} onClick={() => setShowForm((v) => !v)}>
-          {showForm ? 'Tutup form' : '+ Tambah item'}
-        </button>
+        <Link to="/admin/inventaris/tambah" className="rounded-full bg-spring-green px-8 py-4 text-lg font-semibold text-white hover:brightness-95">
+          + Tambah Item
+        </Link>
       </header>
 
-      <StockStats stats={data.stats} labelTotal="Total Item" />
-      <AdminNotice message={error} />
-      <AdminNotice message={notice} tone="success" />
-
-      {showForm && (
-        <AdminCard title="Tambah item inventaris">
-          <form onSubmit={create} className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-medium">Nama item
-              <input className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-            </label>
-            <label className="text-sm font-medium">Kategori
-              <select className={inputClass} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                {INVENTORY_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </label>
-            <label className="text-sm font-medium">Harga satuan (Rp)
-              <input className={inputClass} type="number" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required />
-            </label>
-            <label className="text-sm font-medium">Stok awal
-              <input className={inputClass} type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} />
-            </label>
-            <label className="text-sm font-medium">Minimum stok
-              <input className={inputClass} type="number" min="0" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: e.target.value })} />
-            </label>
-            <div className="flex items-end">
-              <button type="submit" className={primaryBtn} disabled={busyId === 'new'}>
-                {busyId === 'new' ? 'Menyimpan...' : 'Simpan item'}
-              </button>
-            </div>
-          </form>
-        </AdminCard>
+      {(s.low > 0 || s.out > 0) && (
+        <AdminBanner>
+          {s.low} item stok menipis dan {s.out} item habis. Item yang habis otomatis disembunyikan dari game Create Your Bouquet.
+        </AdminBanner>
       )}
 
-      <AdminCard className="p-3 sm:p-5">
-        <div className="flex flex-col gap-3">
-          <StockStatusTabs value={query.status} onChange={(status) => setQuery((p) => ({ ...p, status, page: 1 }))} />
-          <StockSearch onSearch={onSearch} placeholder="Cari nama atau kategori bahan" />
-        </div>
+      <section className="grid gap-4 md:grid-cols-3">
+        <StatCard label="Total Item" value={s.total ?? '—'} note="Terdaftar di inventaris" />
+        <StatCard label="Stok Menipis" value={s.low ?? '—'} note="Di bawah ambang minimum" tone="yellow" valueClass="text-[#9A6412]" />
+        <StatCard label="Stok Habis" value={s.out ?? '—'} note="Disembunyikan dari game" tone="pink" valueClass="text-raspberry" />
+      </section>
 
-        {loading && <p className="mt-4 text-sm text-neutral-600" role="status">Memuat inventaris...</p>}
-        {!loading && data.items.length === 0 && <p className="mt-4 text-sm text-neutral-600">Tidak ada item.</p>}
+      <div className="flex flex-wrap items-center gap-4">
+        <SearchPill key={urlQ} value={urlQ} placeholder="Cari nama item atau kategori..." onSearch={(q) => setQuery((cur) => ({ ...cur, q, page: 1 }))} />
+        <StatusPills options={pills} value={query.status} onChange={(status) => setQuery((cur) => ({ ...cur, status, page: 1 }))} />
+      </div>
 
-        {data.items.length > 0 && (
-          <div className="mt-4 overflow-x-auto rounded-xl border border-moss">
-            <table className="w-full min-w-[980px] text-left text-sm">
-              <thead className="bg-ivory text-xs font-semibold text-neutral-600">
-                <tr>
-                  <th className="px-3 py-3">Item</th>
-                  <th className="px-3 py-3">Harga satuan</th>
-                  <th className="px-3 py-3">Stok</th>
-                  <th className="px-3 py-3">Min.</th>
-                  <th className="px-3 py-3">Dipesan / Terjual</th>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-3 py-3">Game</th>
-                  <th className="px-3 py-3 text-right">Aksi</th>
+      <AdminNotice message={error} />
+
+      <div className="overflow-hidden rounded-3xl border border-[#F3E2E6] bg-[#FFFDFB] shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1080px] text-left">
+            <thead className="bg-[#FBE7EC] text-[17px] text-brand-green">
+              <tr>
+                {['Item', 'Harga', 'Stok Tersedia', 'Dikunci', 'Ambang', 'Status', 'Tampil di Game', 'Aksi'].map((h, i) => (
+                  <th key={h} className={`py-5 font-semibold ${i === 0 ? 'px-8' : 'px-3'}`}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F3E2E6]">
+              {data.items.map((item) => (
+                <tr key={item.id} className={busyId === item.id ? 'opacity-60' : ''}>
+                  <td className="px-8 py-4">
+                    <div className="flex items-center gap-4">
+                      <InventoryThumb item={item} />
+                      <div>
+                        <p className="whitespace-nowrap text-lg font-semibold text-neutral-900">{item.name}</p>
+                        <p className="text-[15px] text-neutral-500">{item.category}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-4 text-lg text-neutral-800">{formatRupiah(item.price)}</td>
+                  <td className="px-3 py-4">
+                    <Stepper
+                      label={item.name}
+                      value={item.stock}
+                      tone={item.status === 'available' ? 'normal' : item.status}
+                      disabled={busyId === item.id}
+                      onChange={(delta) => run(item.id, () => adminInventoryService.adjust(item.id, delta))}
+                    />
+                  </td>
+                  <td className="px-3 py-4 text-lg text-neutral-500" title="Tertahan di pesanan yang belum dibayar/diverifikasi">{item.locked}</td>
+                  <td className="px-3 py-4 text-lg text-neutral-500">{item.minStock}</td>
+                  <td className="px-3 py-4">
+                    <AdminStatusBadge status={STOCK_STATUS[item.status]?.label ?? item.status} size="sm" className="font-semibold" />
+                  </td>
+                  <td className="px-3 py-4">
+                    <Toggle
+                      label={`Tampilkan ${item.name} di game`}
+                      checked={item.showInGame}
+                      disabled={busyId === item.id || item.stock === 0}
+                      showText={['Aktif', 'Tersembunyi']}
+                      onChange={(active) => run(item.id, () => adminInventoryService.update(item.id, { active }))}
+                    />
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-4 text-lg font-semibold">
+                    <button type="button" onClick={() => navigate(`/admin/inventaris/${item.id}/ubah`, { state: { item } })} className="mr-5 text-spring-green hover:underline">
+                      Ubah
+                    </button>
+                    <button type="button" onClick={() => setToDelete(item)} className="text-raspberry hover:underline">
+                      Hapus
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-moss">
-                {data.items.map((it) => {
-                  const d = draftOf(it)
-                  const busy = busyId === it.id
-                  return (
-                    <tr key={it.id} className={it.active ? '' : 'opacity-60'}>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-3">
-                          {it.image ? (
-                            <img src={it.image} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-ivory object-contain" loading="lazy" />
-                          ) : (
-                            <div className="h-12 w-12 shrink-0 rounded-lg bg-ivory" />
-                          )}
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-neutral-900">{it.name}</p>
-                            <p className="text-xs text-neutral-500">{it.category}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <NumberCell label={`Harga ${it.name}`} value={d.price} onChange={(v) => setDraft(it, 'price', v)} disabled={busy} width="w-24" />
-                        <p className="mt-1 text-xs text-neutral-500">{formatRupiah(Number(d.price) || 0)}</p>
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-1">
-                          <button type="button" className={ghostBtn} disabled={busy || it.stock <= 0} onClick={() => adjust(it, -1)} aria-label={`Kurangi stok ${it.name}`}>−</button>
-                          <NumberCell label={`Stok ${it.name}`} value={d.stock} onChange={(v) => setDraft(it, 'stock', v)} disabled={busy} width="w-16" />
-                          <button type="button" className={ghostBtn} disabled={busy} onClick={() => adjust(it, 1)} aria-label={`Tambah stok ${it.name}`}>+</button>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <NumberCell label={`Minimum stok ${it.name}`} value={d.minStock} onChange={(v) => setDraft(it, 'minStock', v)} disabled={busy} width="w-16" />
-                      </td>
-                      <td className="px-3 py-3 text-xs text-neutral-700">
-                        {it.locked} dipesan<br />{it.sold} terjual
-                      </td>
-                      <td className="px-3 py-3"><StockBadge status={it.status} /></td>
-                      <td className="px-3 py-3">
-                        <Toggle checked={it.active} disabled={busy} onChange={(v) => toggleActive(it, v)} label={it.showInGame ? 'Tampil' : it.active ? 'Habis' : 'Disembunyikan'} />
-                      </td>
-                      <td className="px-3 py-3 text-right">
-                        <div className="flex justify-end gap-2">
-                          <button type="button" className={primaryBtn} disabled={busy || !changed(it)} onClick={() => save(it)}>
-                            {busy ? '...' : 'Simpan'}
-                          </button>
-                          <button type="button" className={ghostBtn} disabled={busy || it.locked > 0} onClick={() => remove(it)} title={it.locked > 0 ? 'Sedang dipakai pesanan aktif' : ''}>
-                            Hapus
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {loading && data.items.length === 0 && <p className="px-8 py-10 text-center text-neutral-600" role="status">Memuat inventaris...</p>}
+        {!loading && data.items.length === 0 && <p className="px-8 py-10 text-center text-neutral-600">Tidak ada item yang cocok.</p>}
+      </div>
 
-        <Pager page={query.page} pageSize={PAGE_SIZE} total={data.total} onPage={(page) => setQuery((p) => ({ ...p, page }))} />
-      </AdminCard>
+      <p className="text-[15px] leading-6 text-neutral-500">
+        Dikunci = stok yang tertahan di pesanan Menunggu Pembayaran atau Menunggu Verifikasi. Stok dilepas otomatis bila pesanan Kedaluwarsa atau
+        Ditolak. Gunakan – dan + untuk memperbarui stok dengan cepat.
+      </p>
+
+      <Pager page={query.page} pageSize={PAGE_SIZE} total={data.total} onPage={(page) => setQuery((cur) => ({ ...cur, page }))} />
+
+      <AdminModal
+        open={Boolean(toDelete)}
+        tone="danger"
+        title="Hapus item ini?"
+        description={toDelete ? `${toDelete.name} akan dihapus dari inventaris dan tidak lagi muncul di game Create Your Bouquet.` : ''}
+        onClose={() => !busyId && setToDelete(null)}
+        labelledBy="delete-item-title"
+      >
+        <p className="rounded-2xl bg-[#FCEFD3] px-6 py-4 text-[15px] font-medium text-[#8A5A0B]">
+          Item yang masih dikunci di pesanan aktif tidak dapat dihapus. Tindakan ini tidak bisa dibatalkan.
+        </p>
+        <div className="mt-6 grid grid-cols-2 gap-4">
+          <button type="button" disabled={Boolean(busyId)} onClick={() => setToDelete(null)} className={adminButton.outlineDanger}>Batal</button>
+          <button type="button" disabled={Boolean(busyId)} onClick={confirmDelete} className={adminButton.danger}>
+            {busyId ? 'Menghapus...' : 'Ya, Hapus'}
+          </button>
+        </div>
+      </AdminModal>
+
+      <AdminToast toast={toast} onClose={closeToast} />
     </div>
   )
 }

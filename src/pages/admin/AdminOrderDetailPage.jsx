@@ -254,6 +254,7 @@ export default function AdminOrderDetailPage() {
     try {
       if (kind === 'pdf') {
         await downloadAdminReceiptPdf(id, order.number)
+        setToast({ tone: 'success', title: `Struk ${order.number}.pdf berhasil diunduh` })
       } else {
         await emailAdminReceipt(id)
         setToast({ tone: 'success', title: 'Struk berhasil dikirim', message: `Struk ${order.number} dikirim ke email pelanggan.` })
