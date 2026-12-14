@@ -3,6 +3,8 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import Preloader from './components/ui/Preloader'
 import ScrollToHash from './components/layout/ScrollToHash'
 import SiteLayout from './components/layout/SiteLayout'
+import Footer from './components/landing/Footer'
+import ChatbotWidget from './components/chat/ChatbotWidget'
 import LandingPage from './pages/LandingPage'
 import CustomerHomePage from './pages/CustomerHomePage'
 import CatalogPage from './pages/CatalogPage'
@@ -26,6 +28,9 @@ export default function App() {
   const { pathname } = useLocation()
   const { isAuthenticated } = useAuth()
   const [loading, setLoading] = useState(pathname === '/' && !isAuthenticated)
+  const showChatbot =
+    !pathname.startsWith('/admin') &&
+    !['/signin', '/signup', '/forgot-password'].includes(pathname)
 
   return (
     <>
@@ -52,6 +57,8 @@ export default function App() {
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      <Footer />
+      {showChatbot && <ChatbotWidget />}
     </>
   )
 }
