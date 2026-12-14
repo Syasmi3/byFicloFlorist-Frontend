@@ -1,10 +1,61 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { sendChatMessage } from '../../services/chatService'
 
 const WELCOME_MESSAGE =
   'Halo! Selamat datang di by.Ficlo. Ada yang bisa kami bantu?'
 const FAILURE_MESSAGE =
   'Maaf, pesan belum terkirim. Silakan coba lagi sebentar lagi.'
+
+function renderInlineMarkdown(text, keyPrefix) {
+  return text.split(/(\*\*.+?\*\*)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={`${keyPrefix}-${index}`}>{part.slice(2, -2)}</strong>
+    }
+    return part
+  })
+}
+
+function renderBotMessage(text) {
+  const content = []
+  let listItems = []
+  let listStartIndex = 0
+
+  const flushList = () => {
+    if (listItems.length === 0) return
+    content.push(
+      <ul
+        key={`list-${listStartIndex}`}
+        className="my-1 list-disc space-y-0.5 pl-5"
+      >
+        {listItems.map(({ text: itemText, index }) => (
+          <li key={index}>{renderInlineMarkdown(itemText, `list-${index}`)}</li>
+        ))}
+      </ul>
+    )
+    listItems = []
+  }
+
+  const lines = text.split('\n')
+  lines.forEach((line, index) => {
+    const listItem = line.match(/^\s*-\s+(.*)$/)
+    if (listItem) {
+      if (listItems.length === 0) listStartIndex = index
+      listItems.push({ text: listItem[1], index })
+      return
+    }
+
+    flushList()
+    content.push(
+      <Fragment key={`line-${index}`}>
+        {renderInlineMarkdown(line, `line-${index}`)}
+        {index < lines.length - 1 && <br />}
+      </Fragment>
+    )
+  })
+  flushList()
+
+  return content
+}
 
 function isSafeWhatsappUrl(value) {
   if (typeof value !== 'string') return false
@@ -131,15 +182,17 @@ export default function ChatbotWidget() {
                 key={item.id}
                 className={`flex ${item.sender === 'user' ? 'justify-end' : 'justify-start'}`}
               >
-                <p
+                <div
                   className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm leading-5 ${
                     item.sender === 'user'
                       ? 'rounded-br-sm bg-brand-green text-white'
                       : 'rounded-bl-sm border border-[#ede6d6] bg-white text-neutral-800'
                   }`}
                 >
-                  {item.text}
-                </p>
+                  {item.sender === 'bot'
+                    ? renderBotMessage(item.text)
+                    : item.text}
+                </div>
               </div>
             ))}
 
