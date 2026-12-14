@@ -8,6 +8,8 @@ import AdminLoginPage from '../pages/admin/AdminLoginPage'
 import AdminOrderDetailPage from '../pages/admin/AdminOrderDetailPage'
 import AdminOrderReceiptPage from '../pages/admin/AdminOrderReceiptPage'
 import AdminOrdersPage from '../pages/admin/AdminOrdersPage'
+import AdminProductsPage from '../pages/admin/AdminProductsPage'
+import AdminInventoryPage from '../pages/admin/AdminInventoryPage'
 
 function AdminRoute() {
   const { isAuthenticated, user } = useAuth()
@@ -47,6 +49,8 @@ export default function AdminRoutes() {
           <Route path="pesanan" element={<AdminOrdersPage />} />
           <Route path="pesanan/:id/struk" element={<AdminOrderReceiptPage />} />
           <Route path="pesanan/:id" element={<AdminOrderDetailPage />} />
+          <Route path="produk" element={<AdminProductsPage />} />
+          <Route path="inventaris" element={<AdminInventoryPage />} />
           <Route path="*" element={<AdminPageComingSoon />} />
         </Route>
       </Route>
