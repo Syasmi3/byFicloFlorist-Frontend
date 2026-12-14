@@ -18,6 +18,8 @@ export const authService = {
   login: (payload) => call(() => api.post('/auth/login', payload)),
   forgotPassword: (payload) => call(() => api.post('/auth/forgot-password', payload)),
   resetPassword: (payload) => call(() => api.post('/auth/reset-password', payload)),
+  meWithToken: (token) =>
+    call(() => api.get('/auth/me', { headers: { Authorization: `Bearer ${token}` } })),
 }
 
 export function startGoogleAuth() {
@@ -40,4 +42,14 @@ export function startGoogleAuth() {
   }
 
   window.location.assign(googleAuthUrl.href)
+}
+
+// Pesan untuk ?google_error=... yang dikirim backend saat login Google gagal.
+export const GOOGLE_ERROR_MESSAGES = {
+  not_configured: 'Login Google belum dikonfigurasi di server.',
+  cancelled: 'Login Google dibatalkan.',
+  email_unverified: 'Email Google kamu belum terverifikasi.',
+  exchange_failed: 'Login Google gagal. Coba lagi sebentar.',
+  invalid: 'Sesi login Google tidak valid. Coba lagi.',
+  failed: 'Login Google gagal. Coba lagi sebentar.',
 }

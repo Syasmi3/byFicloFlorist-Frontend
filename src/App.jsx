@@ -19,6 +19,7 @@ import MyOrdersPage from './pages/MyOrdersPage'
 import OrderReceiptPage from './pages/OrderReceiptPage'
 import PaymentPage from './pages/PaymentPage'
 import CustomBouquetPage from './pages/CustomBouquetPage'
+import GoogleCallbackPage from './pages/GoogleCallbackPage'
 import { useAuth } from './context/AuthContext'
 import RequireCustomer from './components/auth/RequireCustomer'
 
@@ -54,6 +55,7 @@ export default function App() {
         </Route>
         <Route path="signup" element={<SignUpPage />} />
         <Route path="signin" element={<SignInPage />} />
+        <Route path="auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

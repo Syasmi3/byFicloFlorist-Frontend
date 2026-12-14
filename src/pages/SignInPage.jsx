@@ -11,7 +11,7 @@ import {
 } from '../components/auth/AuthFields'
 import { useAuth } from '../context/AuthContext'
 import { FEATURES } from '../config/features'
-import { authService, startGoogleAuth } from '../services/authService'
+import { authService, GOOGLE_ERROR_MESSAGES, startGoogleAuth } from '../services/authService'
 import { validateEmail } from '../utils/validators'
 
 export default function SignInPage() {
@@ -20,7 +20,10 @@ export default function SignInPage() {
   const { login } = useAuth()
   const [form, setForm] = useState({ email: '', password: '', remember: true })
   const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState('')
+  const [formError, setFormError] = useState(() => {
+    const code = new URLSearchParams(location.search).get('google_error')
+    return code ? GOOGLE_ERROR_MESSAGES[code] ?? GOOGLE_ERROR_MESSAGES.failed : ''
+  })
   const [loading, setLoading] = useState(false)
 
   const redirectTo = location.state?.from ?? '/'
