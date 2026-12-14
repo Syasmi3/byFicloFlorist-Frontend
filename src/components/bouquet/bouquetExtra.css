@@ -1,0 +1,58 @@
+/* Tambahan tampilan: toolbar baru, pegangan putar, animasi lucu.
+   Memakai variabel warna .cyb, jadi otomatis ikut warna website. */
+
+/* ---------- Toolbar ---------- */
+.cyb .tools.tools2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:560px;
+  background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:12px;box-shadow:0 6px 18px -10px rgba(233,115,155,.45)}
+.cyb .tools2 .tg{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cyb .tools2 .tg-rot{grid-column:1 / -1}
+.cyb .tools2 .tl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.cyb .tools2 .tr{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cyb .tools2 button{padding:6px 12px;font-size:13px;transition:transform .15s ease, background .15s ease}
+.cyb .tools2 button:not(:disabled):hover{transform:translateY(-2px);background:var(--pink2)}
+.cyb .tools2 button:not(:disabled):active{transform:scale(.94)}
+.cyb .tools2 button.danger:not(:disabled):hover{background:#ffe1e6;border-color:#e0607e;color:#b3304f}
+.cyb .tools2 output{min-width:44px;text-align:center;font-weight:800;color:var(--pink);font-variant-numeric:tabular-nums}
+.cyb .tools2 input[type=range]{flex:1;min-width:120px;accent-color:var(--pink);height:6px;cursor:pointer}
+.cyb .tools2 input[type=range]:disabled{opacity:.4;cursor:default}
+@media(max-width:520px){.cyb .tools.tools2{grid-template-columns:1fr}}
+
+/* ---------- Item terpilih + pegangan putar ---------- */
+.cyb .it.sel{outline:2px dashed var(--pink);outline-offset:6px;border-radius:10px;filter:drop-shadow(0 6px 10px rgba(233,115,155,.35))}
+.cyb .it .rh{display:none;position:absolute;left:50%;top:-46px;width:30px;height:30px;margin-left:-15px;border-radius:50%;
+  background:var(--pink);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:grab;pointer-events:auto;touch-action:none}
+.cyb .it .rh::before{content:'⟳';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;line-height:1}
+.cyb .it .rh::after{content:'';position:absolute;left:50%;top:30px;width:2px;height:16px;margin-left:-1px;background:var(--pink)}
+.cyb .it.sel .rh{display:block;animation:cyb-bob 1.6s ease-in-out infinite}
+.cyb .it .rh:active{cursor:grabbing;animation:none}
+
+/* ---------- Animasi lucu ---------- */
+.cyb .it img{animation:cyb-pop .38s cubic-bezier(.34,1.56,.64,1)}
+@keyframes cyb-pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes cyb-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+.cyb .grid button{transition:transform .18s ease, box-shadow .18s ease}
+.cyb .grid button:hover{transform:translateY(-3px) rotate(-1deg);box-shadow:0 8px 16px -8px rgba(233,115,155,.6)}
+.cyb .grid button:active{transform:scale(.95)}
+.cyb .grid button img{transition:transform .25s ease}
+.cyb .grid button:hover img{transform:scale(1.08) rotate(3deg)}
+
+.cyb #wrap{box-shadow:0 18px 40px -22px rgba(233,115,155,.55)}
+.cyb #wrap::after{content:'✿ ✿ ✿';position:absolute;right:14px;top:10px;font-size:14px;letter-spacing:4px;color:var(--pink);opacity:.35;pointer-events:none}
+
+.cyb .order li{transition:color .2s}
+.cyb .order li.ok i{animation:cyb-pop .3s ease}
+
+.cyb .primary{box-shadow:0 6px 14px -6px var(--pink);transition:transform .15s ease}
+.cyb .primary:hover{transform:translateY(-2px) scale(1.02)}
+
+/* ---------- Kelopak jatuh saat bintang 3 ---------- */
+.cyb dialog{overflow:hidden;position:relative}
+.cyb dialog[open]{animation:cyb-pop .35s cubic-bezier(.34,1.56,.64,1)}
+.cyb dialog .petal{position:absolute;top:-30px;pointer-events:none;animation:cyb-fall 2.6s ease-in forwards}
+@keyframes cyb-fall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(560px) rotate(320deg);opacity:0}}
+
+@media (prefers-reduced-motion: reduce){
+  .cyb .it img,.cyb .it.sel .rh,.cyb dialog[open],.cyb dialog .petal{animation:none}
+  .cyb .grid button,.cyb .grid button img,.cyb .tools2 button,.cyb .primary{transition:none}
+}

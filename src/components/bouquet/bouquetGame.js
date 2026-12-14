@@ -1,6 +1,7 @@
 // Logika game Create Your Bouquet (dipindah dari bouquet-project/js/app.js tim DS).
 // Semua elemen dicari di dalam `root`, dan semua event dilepas lewat fungsi cleanup.
 import { A, WR, B, Z, PAP, PB, PF, PR, PRW, WN, CATS } from './bouquetData'
+import './bouquetExtra.css'
 
 export function initBouquetGame(root) {
   const ac = new AbortController()
@@ -13,6 +14,56 @@ export function initBouquetGame(root) {
   const sc = $('sc'), wrap = $('wrap')
   sc.innerHTML = ''
   $('wp').innerHTML = ''
+
+  // Toolbar baru: putar bebas, ukuran, susunan lapisan, balik, duplikat, hapus
+  const toolsEl = $('tools')
+  const prevToolsHTML = toolsEl.innerHTML
+  toolsEl.classList.add('tools2')
+  toolsEl.innerHTML = `
+    <div class="tg tg-rot"><span class="tl">Putar</span>
+      <div class="tr">
+        <button type="button" data-a="rl" aria-label="Putar kiri 15 derajat">↺</button>
+        <input type="range" id="rot" min="-180" max="180" step="1" value="0" aria-label="Rotasi">
+        <button type="button" data-a="rr" aria-label="Putar kanan 15 derajat">↻</button>
+        <output id="rotv">0°</output>
+        <button type="button" data-a="r0" title="Luruskan">Lurus</button>
+      </div></div>
+    <div class="tg"><span class="tl">Ukuran</span>
+      <div class="tr">
+        <button type="button" data-a="sm" aria-label="Kecilkan">−</button>
+        <button type="button" data-a="bg" aria-label="Besarkan">+</button>
+      </div></div>
+    <div class="tg"><span class="tl">Lapisan</span>
+      <div class="tr">
+        <button type="button" data-a="back" title="Paling belakang">⤓ Belakang</button>
+        <button type="button" data-a="dn" title="Mundur satu lapis">↓</button>
+        <button type="button" data-a="up" title="Maju satu lapis">↑</button>
+        <button type="button" data-a="fr" title="Paling depan">⤒ Depan</button>
+      </div></div>
+    <div class="tg"><span class="tl">Lainnya</span>
+      <div class="tr">
+        <button type="button" data-a="fl" title="Cerminkan">⇋ Balik</button>
+        <button type="button" data-a="dup" title="Gandakan">⧉ Duplikat</button>
+        <button type="button" data-a="del" class="danger" title="Hapus (tombol Delete)">🗑 Hapus</button>
+      </div></div>`
+  const hintEl = toolsEl.nextElementSibling
+  const prevHint = hintEl ? hintEl.textContent : ''
+  if (hintEl) hintEl.textContent = 'Ketuk untuk memilih, seret untuk memindah, seret ⟳ untuk memutar (tahan Shift = per 15°). Pintasan: Q/E putar, [ ] lapisan, Delete hapus.'
+  const rotEl = $('rot'), rotV = $('rotv')
+  const norm = (r) => ((((r + 180) % 360) + 360) % 360) - 180
+  function syncRot() {
+    const v = sel ? Math.round(norm(sel.r)) : 0
+    rotEl.value = v
+    rotV.textContent = v + '°'
+  }
+
+  // Lapisan: bunga/daun/pengisi satu kelompok (di dalam pembungkus),
+  // pita & aksesoris satu kelompok (selalu di atas pembungkus).
+  const isFlower = (it) => ['main', 'fill', 'leaf'].includes(G(it.id).cat)
+  const groupOf = (it) => items.filter((i) => isFlower(i) === isFlower(it)).sort((a, b) => a.z - b.z)
+  function relayer(list, flower) {
+    list.forEach((it, i) => { it.z = (flower ? 10 : 600) + i; draw(it) })
+  }
 
   const NS = 'http://www.w3.org/2000/svg'
   function mkPaper(cls, d, z) {
@@ -119,10 +170,21 @@ export function initBouquetGame(root) {
     e.innerHTML = '<img alt="' + a.name + '" src="' + a.src + '">'
     const host = ['main', 'fill', 'leaf'].includes(a.cat) ? fl : sc
     if (a.box) { const t = document.createElement('div'); t.className = 'tx'; e.append(t); it.tx = t }
+    const rh = document.createElement('div')
+    rh.className = 'rh'
+    rh.title = 'Seret untuk memutar'
+    e.append(rh)
     it.e = e
     host.append(e)
+    // susun default: daun di belakang, pengisi, lalu bunga utama; pita di bawah aksesoris
+    const flower = ['main', 'fill', 'leaf'].includes(a.cat)
+    const list = items.filter((i) => isFlower(i) === flower).sort((p, q) => p.z - q.z)
+    let idx = -1
+    list.forEach((i, k) => { if (Z[G(i.id).cat] <= Z[a.cat]) idx = k })
+    list.splice(idx + 1, 0, it)
     items.push(it)
-    bind(it); draw(it); select(it); check()
+    bind(it); bindRotate(it, rh); relayer(list, flower); select(it); check()
+    return it
   }
   function draw(it) {
     const a = G(it.id), b = B[a.cat], w = a.w * b * it.s, h = a.h * b * it.s, e = it.e
@@ -158,33 +220,73 @@ export function initBouquetGame(root) {
       e.addEventListener('pointerup', up)
     })
   }
+  function bindRotate(it, rh) {
+    on(rh, 'pointerdown', (ev) => {
+      ev.preventDefault()
+      ev.stopPropagation()
+      select(it)
+      const k = fit(), wr0 = wrap.getBoundingClientRect()
+      const px = wr0.left + it.x * k, py = wr0.top + it.y * k
+      rh.setPointerCapture(ev.pointerId)
+      const mv = (m) => {
+        let r = (Math.atan2(m.clientY - py, m.clientX - px) * 180) / Math.PI + 90
+        if (m.shiftKey) r = Math.round(r / 15) * 15
+        it.r = norm(r)
+        draw(it); syncRot()
+      }
+      const up = () => { rh.removeEventListener('pointermove', mv); rh.removeEventListener('pointerup', up) }
+      rh.addEventListener('pointermove', mv)
+      rh.addEventListener('pointerup', up)
+    })
+  }
   function select(it) {
     sel = it
     items.forEach((i) => i.e.classList.toggle('sel', i === it))
     const m = $('msg')
     m.hidden = !(it && it.tx)
     if (it && it.tx) $('mt').value = it.t || ''
-    root.querySelectorAll('#tools button').forEach((b) => { b.disabled = !it })
+    root.querySelectorAll('#tools button, #tools input').forEach((b) => { b.disabled = !it })
+    syncRot()
   }
   on(wrap, 'pointerdown', (e) => { if (e.target === wrap || e.target === sc) select(null) })
+  on(rotEl, 'input', () => { if (sel) { sel.r = Number(rotEl.value); rotV.textContent = rotEl.value + '°'; draw(sel) } })
   on($('mt'), 'input', (e) => { if (sel && sel.tx) { sel.t = e.target.value; draw(sel) } })
   on($('tools'), 'click', (e) => {
-    const a = e.target.dataset.a
+    const btn = e.target.closest('button')
+    const a = btn && btn.dataset.a
     if (!a || !sel) return
-    if (a === 'rl') sel.r -= 8
-    if (a === 'rr') sel.r += 8
+    if (a === 'rl') sel.r = norm(sel.r - 15)
+    if (a === 'rr') sel.r = norm(sel.r + 15)
+    if (a === 'r0') sel.r = 0
     if (a === 'sm') sel.s = Math.max(0.4, sel.s / 1.1)
     if (a === 'bg') sel.s = Math.min(2.4, sel.s * 1.1)
     if (a === 'fl') sel.f *= -1
-    if (a === 'fr') sel.z = Z[G(sel.id).cat] + ++zc
+    if (['fr', 'back', 'up', 'dn'].includes(a)) {
+      const list = groupOf(sel), i = list.indexOf(sel)
+      list.splice(i, 1)
+      if (a === 'fr') list.push(sel)
+      if (a === 'back') list.unshift(sel)
+      if (a === 'up') list.splice(Math.min(list.length, i + 1), 0, sel)
+      if (a === 'dn') list.splice(Math.max(0, i - 1), 0, sel)
+      relayer(list, isFlower(sel))
+    }
+    if (a === 'dup') {
+      const src = sel, c = add(src.id)
+      if (c) { Object.assign(c, { s: src.s, r: src.r, f: src.f, x: Math.min(600, src.x + 24), y: Math.min(760, src.y + 12), t: src.t }); draw(c); select(c) }
+      check(); return
+    }
     if (a === 'del') { sel.e.remove(); items = items.filter((i) => i !== sel); select(null); check(); return }
-    draw(sel); check()
+    draw(sel); syncRot(); check()
   })
   on(document, 'keydown', (e) => {
     const tag = document.activeElement && document.activeElement.tagName
     if ((e.key === 'Delete' || e.key === 'Backspace') && sel && tag !== 'TEXTAREA' && tag !== 'INPUT') {
       root.querySelector('[data-a=del]').click()
     }
+    if (!sel || tag === 'TEXTAREA' || tag === 'INPUT') return
+    const map = { ']': 'up', '[': 'dn', 'q': 'rl', 'e': 'rr' }
+    const act = map[e.key.toLowerCase ? e.key.toLowerCase() : e.key]
+    if (act) { e.preventDefault(); root.querySelector('[data-a=' + act + ']').click() }
   })
 
   function tabs() {
@@ -282,7 +384,20 @@ export function initBouquetGame(root) {
     $('bill').innerHTML = bl.L.map((l) => '<div style="display:flex;justify-content:space-between;gap:10px"><span>' + l[0] + '</span><span>' + rp(l[1]) + '</span></div>').join('') +
       '<div style="display:flex;justify-content:space-between;font-weight:800;color:var(--ink);border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><span>' + rp(bl.T) + '</span></div>'
     $('ri').src = render()
-    $('dlg').showModal()
+    const dlg = $('dlg')
+    dlg.querySelectorAll('.petal').forEach((p) => p.remove())
+    if (n === 3) {
+      for (let i = 0; i < 22; i++) {
+        const p = document.createElement('span')
+        p.className = 'petal'
+        p.textContent = ['🌸', '🌷', '✿', '💮'][i % 4]
+        p.style.left = Math.random() * 100 + '%'
+        p.style.animationDelay = Math.random() * 0.8 + 's'
+        p.style.fontSize = 14 + Math.random() * 14 + 'px'
+        dlg.append(p)
+      }
+    }
+    dlg.showModal()
   }
   $('cl').onclick = () => $('dlg').close()
   $('clr').onclick = () => { items.forEach((i) => i.e.remove()); items = []; select(null); check() }
@@ -295,5 +410,8 @@ export function initBouquetGame(root) {
     ro.disconnect()
     sc.innerHTML = ''
     $('wp').innerHTML = ''
+    toolsEl.classList.remove('tools2')
+    toolsEl.innerHTML = prevToolsHTML
+    if (hintEl) hintEl.textContent = prevHint
   }
 }
