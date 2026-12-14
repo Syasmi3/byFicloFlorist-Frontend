@@ -90,3 +90,12 @@ ditetapkan, sehingga perlu contoh payload dari backend:
 
 Frontend membatasi bukti pembayaran hingga 4 MiB sesuai permintaan, sedangkan
 ringkasan API menyebut batas middleware 5 MiB dan batas Vercel 4,5 MB.
+
+## Rekomendasi produk
+
+`POST /recommendations` mendokumentasikan `budget`, `theme?`, dan `occasion?`,
+serta mewajibkan budget dan minimal tema atau acara. Dokumentasi yang tersedia
+tidak menyebut daftar nilai yang valid untuk `theme` maupun `occasion`, dan
+tidak ditemukan dokumentasi validator backend di folder frontend. Form
+rekomendasi menerima teks tema dan momen tanpa daftar pilihan buatan; konfirmasi
+nilai yang diterima perlu diminta dari kontrak/validator backend.

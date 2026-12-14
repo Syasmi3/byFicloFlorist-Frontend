@@ -19,6 +19,7 @@ import MyOrdersPage from './pages/MyOrdersPage'
 import OrderReceiptPage from './pages/OrderReceiptPage'
 import PaymentPage from './pages/PaymentPage'
 import CustomBouquetPage from './pages/CustomBouquetPage'
+import RecommendationPage from './pages/RecommendationPage'
 import { useAuth } from './context/AuthContext'
 import RequireCustomer from './components/auth/RequireCustomer'
 
@@ -51,6 +52,7 @@ export default function App() {
             <Route path="orders/:id/receipt" element={<OrderReceiptPage />} />
           </Route>
           <Route path="custom-bouquet" element={<CustomBouquetPage />} />
+          <Route path="rekomendasi" element={<RecommendationPage />} />
         </Route>
         <Route path="signup" element={<SignUpPage />} />
         <Route path="signin" element={<SignInPage />} />
