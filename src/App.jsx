@@ -24,6 +24,7 @@ import LegalPage from './pages/LegalPage'
 import ProfilePage from './pages/ProfilePage'
 import { useAuth } from './context/AuthContext'
 import RequireCustomer from './components/auth/RequireCustomer'
+import RequireLogin from './components/auth/RequireLogin'
 
 const AdminRoutes = lazy(() => import('./routes/adminRoutes'))
 
@@ -52,6 +53,9 @@ export default function App() {
             <Route path="orders" element={<MyOrdersPage />} />
             <Route path="my-orders" element={<MyOrdersPage />} />
             <Route path="orders/:id/receipt" element={<OrderReceiptPage />} />
+          </Route>
+          {/* Profil bisa dibuka dari web pelanggan oleh akun apa pun yang login, termasuk admin */}
+          <Route element={<RequireLogin />}>
             <Route path="profile" element={<ProfilePage />} />
           </Route>
           <Route path="custom-bouquet" element={<CustomBouquetPage />} />

@@ -213,7 +213,7 @@ export default function Navbar() {
                   Profile
                 </summary>
                 <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-[#ede6d6] bg-white p-3 shadow-lg">
-                  <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || 'Pelanggan'}</p>
+                  <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || (user?.role === 'admin' ? 'Admin' : 'Pelanggan')}</p>
                   <p className="truncate text-xs text-neutral-600">{user?.email}</p>
                   <Link to="/profile" className="mt-3 block rounded-lg px-3 py-2 text-sm font-semibold text-spring-green hover:bg-sage">
                     Profil saya
@@ -360,7 +360,7 @@ export default function Navbar() {
                 />
               </summary>
               <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-[#ede6d6] bg-white p-3 shadow-lg">
-                <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || 'Pelanggan'}</p>
+                <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || (user?.role === 'admin' ? 'Admin' : 'Pelanggan')}</p>
                 <p className="truncate text-xs text-neutral-600">{user?.email}</p>
                 <Link to="/profile" className="mt-3 block rounded-lg px-3 py-2 text-sm font-semibold text-spring-green hover:bg-sage">
                   Profil saya
