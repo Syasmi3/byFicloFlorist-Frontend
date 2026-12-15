@@ -94,7 +94,7 @@ function NotificationPanel({ items, unread, awaiting, onItem, onReadAll, onQueue
 }
 
 export default function AdminLayout() {
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -273,13 +273,13 @@ export default function AdminLayout() {
                 />
               )}
             </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <img src={adminAvatar} alt="" className="h-12 w-12 rounded-full object-cover sm:h-14 sm:w-14" />
+            <Link to="/admin/profil" title="Ubah profil admin" className="flex shrink-0 items-center gap-3 rounded-full pr-2 transition hover:bg-white">
+              <img src={user?.avatar || adminAvatar} alt="Profil admin" className="h-12 w-12 rounded-full object-cover sm:h-14 sm:w-14" />
               <div className="hidden leading-tight sm:block">
                 <p className="font-display text-lg font-bold italic text-raspberry">by.Ficlo</p>
-                <p className="text-sm text-neutral-800">Admin</p>
+                <p className="max-w-36 truncate text-sm text-neutral-800">{user?.name || 'Admin'}</p>
               </div>
-            </div>
+            </Link>
           </header>
           <main className="mt-6 min-w-0">
             <Outlet />

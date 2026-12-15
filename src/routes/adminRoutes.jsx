@@ -15,6 +15,7 @@ import AdminProductFormPage from '../pages/admin/AdminProductFormPage'
 import AdminReportsPage from '../pages/admin/AdminReportsPage'
 import AdminSettingsPage from '../pages/admin/AdminSettingsPage'
 import AdminEmailTemplatePage from '../pages/admin/AdminEmailTemplatePage'
+import AdminProfilePage from '../pages/admin/AdminProfilePage'
 
 function AdminRoute() {
   const { isAuthenticated, user } = useAuth()
@@ -63,6 +64,7 @@ export default function AdminRoutes() {
           <Route path="laporan" element={<AdminReportsPage />} />
           <Route path="pengaturan" element={<AdminSettingsPage />} />
           <Route path="pengaturan/template/:key" element={<AdminEmailTemplatePage />} />
+          <Route path="profil" element={<AdminProfilePage />} />
           <Route path="*" element={<AdminPageComingSoon />} />
         </Route>
       </Route>

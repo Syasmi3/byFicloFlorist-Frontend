@@ -213,7 +213,11 @@ export default function Navbar() {
                   Profile
                 </summary>
                 <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-[#ede6d6] bg-white p-3 shadow-lg">
+                  <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || 'Pelanggan'}</p>
                   <p className="truncate text-xs text-neutral-600">{user?.email}</p>
+                  <Link to="/profile" className="mt-3 block rounded-lg px-3 py-2 text-sm font-semibold text-spring-green hover:bg-sage">
+                    Profil saya
+                  </Link>
                   <button
                     type="button"
                     onClick={handleSignOut}
@@ -350,13 +354,17 @@ export default function Navbar() {
                 className="h-8 w-8 cursor-pointer list-none overflow-hidden rounded-full [&::-webkit-details-marker]:hidden lg:h-9 lg:w-9 xl:h-11 xl:w-11"
               >
                 <img
-                  src={user?.avatarUrl ?? profileAvatar}
+                  src={user?.avatar ?? profileAvatar}
                   alt=""
                   className="h-full w-full object-cover"
                 />
               </summary>
               <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-[#ede6d6] bg-white p-3 shadow-lg">
+                <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || 'Pelanggan'}</p>
                 <p className="truncate text-xs text-neutral-600">{user?.email}</p>
+                <Link to="/profile" className="mt-3 block rounded-lg px-3 py-2 text-sm font-semibold text-spring-green hover:bg-sage">
+                  Profil saya
+                </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}
@@ -389,6 +397,11 @@ export default function Navbar() {
               </li>
             ))}
             <li className="py-3 text-sm text-neutral-600">{user?.email}</li>
+            <li>
+              <Link to="/profile" onClick={closeMenu} className="block py-3 text-base font-bold text-spring-green">
+                Profil saya
+              </Link>
+            </li>
             <li>
               <button type="button" onClick={handleSignOut} className="block w-full py-3 text-left font-bold text-spring-green">
                 Sign Out

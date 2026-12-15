@@ -27,6 +27,16 @@ export function AuthProvider({ children }) {
         store.setItem(AUTH_KEY, JSON.stringify({ token, user }))
         setSession({ token, user })
       },
+      // Perbarui data user (nama/foto profil) tanpa login ulang, di storage yang sama.
+      updateUser(nextUser) {
+        setSession((current) => {
+          if (!current) return current
+          const next = { ...current, user: { ...current.user, ...nextUser } }
+          const store = localStorage.getItem(AUTH_KEY) ? localStorage : sessionStorage
+          store.setItem(AUTH_KEY, JSON.stringify(next))
+          return next
+        })
+      },
       logout() {
         localStorage.removeItem(AUTH_KEY)
         sessionStorage.removeItem(AUTH_KEY)
