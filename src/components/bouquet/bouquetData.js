@@ -7,8 +7,13 @@ const RAW_A = [{"id": "i0", "cat": "main", "name": "Mawar", "w": 304, "h": 560, 
 
 const RAW_WR = [{"name": "Hitam Tulle", "w": 515, "h": 700, "src": "assets/images/wrapping/hitam-tulle.webp", "pts": [[0, 0.5], [0.1, 0.44], [0.2, 0.33], [0.32, 0.26], [0.5, 0.235], [0.68, 0.26], [0.8, 0.33], [0.9, 0.44], [1, 0.5]]}, {"name": "Hijau Sage", "w": 540, "h": 700, "src": "assets/images/wrapping/hijau-sage.webp", "pts": [[0, 0.38], [0.18, 0.42], [0.35, 0.5], [0.5, 0.55], [0.65, 0.5], [0.82, 0.42], [1, 0.38]]}, {"name": "Pink Fuchsia", "w": 555, "h": 700, "src": "assets/images/wrapping/pink-fuchsia.webp", "pts": [[0, 0.36], [0.12, 0.42], [0.28, 0.48], [0.42, 0.5], [0.5, 0.52], [0.62, 0.5], [0.78, 0.46], [0.9, 0.4], [1, 0.3]]}, {"name": "Krem Pita", "w": 426, "h": 700, "src": "assets/images/wrapping/krem-pita.webp", "pts": [[0, 0.3], [0.12, 0.4], [0.3, 0.5], [0.5, 0.54], [0.7, 0.52], [0.88, 0.42], [1, 0.3]]}, {"name": "Kraft Natural", "w": 620, "h": 692, "src": "assets/images/wrapping/kraft-natural.webp", "pts": [[0, 0.2], [0.1, 0.255], [0.2, 0.3], [0.3, 0.33], [0.4, 0.32], [0.5, 0.322], [0.6, 0.315], [0.7, 0.305], [0.8, 0.283], [0.9, 0.246], [1, 0.19]]}]
 
-export const A = RAW_A.map((a) => ({ ...a, src: img(a.src) }))
-export const WR = RAW_WR.map((w) => ({ ...w, src: img(w.src) }))
+// key = assetKey di Inventaris admin (mis. "main-mawar", "wrapping-kraft-natural"),
+// dipakai untuk mengambil stok & harga dari backend.
+const stem = (p) => p.split('/').pop().replace('.webp', '')
+export const A = RAW_A.map((a) => ({ ...a, key: stem(a.src), src: img(a.src) }))
+export const WR = RAW_WR.map((w) => ({ ...w, key: 'wrapping-' + stem(w.src), src: img(w.src) }))
+// kunci pembungkus sesuai urutan pilihan: 3 kertas lalu 5 wrapping
+export const WRAP_KEYS = ['paper-pink', 'paper-hijau', 'paper-krem', ...WR.map((w) => w.key)]
 
 export const B = {main:.6,fill:.6,leaf:.6,ribbon:.5,acc:.4}
 export const Z = {leaf:10,fill:100,main:200,ribbon:600,acc:700}

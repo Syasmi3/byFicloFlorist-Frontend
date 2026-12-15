@@ -200,6 +200,21 @@ export default function AdminLayout() {
                 </>
               )}
             </NavLink>
+            <NavLink to="/admin/profil" className={navClass}>
+              {({ isActive }) => (
+                <>
+                  {user?.avatar ? (
+                    <img src={user.avatar} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className={`h-6 w-6 shrink-0 ${isActive ? 'text-raspberry' : 'text-white'}`} fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" strokeLinecap="round" />
+                    </svg>
+                  )}
+                  <span className="truncate">Profil Saya</span>
+                </>
+              )}
+            </NavLink>
           </div>
           <button
             type="button"
