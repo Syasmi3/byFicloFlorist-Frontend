@@ -1,16 +1,75 @@
 import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { initBouquetGame } from '../components/bouquet/bouquetGame'
 import '../components/bouquet/bouquetGame.css'
+import { useAuth } from '../context/AuthContext'
+import { useCart } from '../context/useCart'
+import api, { toApiError } from '../services/api'
+
+const PENDING_KEY = 'ficlo_pending_design'
+
+// Simpan desain ke backend (POST /game/designs) lalu masukkan ke keranjang sebagai satu baris "Buket Custom".
+async function saveDesign(design) {
+  try {
+    const { data } = await api.post('/game/designs', {
+      name: design.name,
+      items: design.items,
+      layout: design.layout,
+      thumbnail: design.thumbnail,
+    })
+    return data.data
+  } catch (error) {
+    throw toApiError(error)
+  }
+}
 
 // Halaman game Create Your Bouquet.
 // Game-nya buatan tim DS (bouquet-project), dibungkus ke React tanpa mengubah cara main.
 export default function CustomBouquetPage() {
   const rootRef = useRef(null)
+  const navigate = useNavigate()
+  const { isAuthenticated, user } = useAuth()
+  const { cartItems, addItem, removeItem } = useCart()
+  const orderRef = useRef(null)
+
+  // fungsi pesan selalu memakai state terbaru tanpa memulai ulang game
+  orderRef.current = async (design) => {
+    if (!isAuthenticated) {
+      try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(design)) } catch { /* abaikan */ }
+      navigate('/signin', { state: { from: '/custom-bouquet' } })
+      return
+    }
+    if (user?.role === 'admin') throw new Error('Masuk dengan akun pelanggan untuk memesan buket.')
+    const saved = await saveDesign(design)
+    // satu pesanan hanya bisa berisi satu buket custom: ganti buket custom lama di keranjang
+    cartItems.filter(({ product }) => product.designId).forEach(({ product }) => removeItem(product.id))
+    addItem({
+      id: `design:${saved.id}`,
+      designId: saved.id,
+      name: 'Buket Custom',
+      category: 'custom',
+      size: saved.summary || 'Rangkaian sendiri',
+      price: saved.total ?? design.total,
+      stock: 1,
+      image: saved.thumbnail || design.thumbnail,
+    }, 1)
+    navigate('/cart')
+  }
 
   useEffect(() => {
     if (!rootRef.current) return undefined
-    return initBouquetGame(rootRef.current)
+    return initBouquetGame(rootRef.current, { onOrder: (design) => orderRef.current(design) })
   }, [])
+
+  // setelah login: lanjutkan buket yang tadi mau dipesan
+  useEffect(() => {
+    if (!isAuthenticated) return
+    let pending = null
+    try { pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null') } catch { /* abaikan */ }
+    if (!pending) return
+    sessionStorage.removeItem(PENDING_KEY)
+    orderRef.current(pending).catch(() => {})
+  }, [isAuthenticated])
 
   return (
     <div className="cyb" ref={rootRef}>
@@ -64,7 +123,9 @@ export default function CustomBouquetPage() {
         <div id="bill" className="hint" />
         <img id="ri" alt="Buket hasil rangkaianmu" />
         <p className="hint">Tekan lama atau klik kanan gambar untuk menyimpan.</p>
-        <button type="button" className="primary" id="cl">Lanjut merangkai</button>
+        <button type="button" className="primary" id="ord" hidden>Pesan buket ini</button>
+        <p id="ordmsg" className="hint" role="status" />
+        <button type="button" id="cl">Lanjut merangkai</button>
       </dialog>
     </div>
   )

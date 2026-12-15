@@ -91,7 +91,7 @@ export default function CartPage() {
                     className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:min-h-[104px] sm:flex-nowrap sm:gap-4 sm:py-0"
                   >
                     <Link
-                      to={`/catalog/${product.productId ?? product.id}`}
+                      to={product.designId ? '/custom-bouquet' : `/catalog/${product.productId ?? product.id}`}
                       aria-label={`Lihat detail ${product.name}`}
                       className="block h-16 w-16 shrink-0 overflow-hidden rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green sm:h-20 sm:w-20"
                     >
@@ -104,7 +104,7 @@ export default function CartPage() {
 
                     <div className="min-w-0 flex-1">
                       <Link
-                        to={`/catalog/${product.productId ?? product.id}`}
+                        to={product.designId ? '/custom-bouquet' : `/catalog/${product.productId ?? product.id}`}
                         className="block break-words font-display text-base font-bold italic leading-tight text-[#454d31] hover:text-raspberry"
                       >
                         {product.name}

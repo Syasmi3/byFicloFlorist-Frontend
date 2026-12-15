@@ -5,7 +5,7 @@ import { USE_MOCK } from '../../config/features'
 import api from '../../services/api'
 import './bouquetExtra.css'
 
-export function initBouquetGame(root) {
+export function initBouquetGame(root, { onOrder } = {}) {
   const ac = new AbortController()
   const on = (el, type, fn) => el.addEventListener(type, fn, { signal: ac.signal })
   const $ = (id) => root.querySelector('#' + id)
@@ -367,7 +367,7 @@ export function initBouquetGame(root) {
   function check() {
     tot()
     if (inv) refreshStock()
-    $('order').innerHTML = '<h2>Pesanan: ' + order.t + '</h2><p>' + order.d + '</p><ul>' +
+    $('order').innerHTML = '<h2>Tantangan: ' + order.t + '</h2><p>' + order.d + '</p><ul>' +
       order.r.map(([l, f]) => '<li class="' + (f() ? 'ok' : '') + '"><i>' + (f() ? '✓' : '') + '</i><span>' + l + '</span></li>').join('') + '</ul>'
   }
 
@@ -412,20 +412,63 @@ export function initBouquetGame(root) {
       x.save(); x.translate(gg.l, gg.t); x.clip(new Path2D(wd(gg.w, gg.c))); x.drawImage(wim[wr], 0, 0, gg.w, WH); x.restore()
     }
     hi.forEach(dr)
-    return c.toDataURL('image/png')
+    return c
   }
+  // gambar kecil (JPEG) untuk disimpan bersama desain & tampil di keranjang
+  function thumb(full) {
+    const t = document.createElement('canvas')
+    t.width = 300; t.height = 380
+    t.getContext('2d').drawImage(full, 0, 0, 300, 380)
+    return t.toDataURL('image/jpeg', 0.8)
+  }
+  // Data desain untuk dipesan: item inventaris (bunga, pita, aksesoris, pembungkus) + jumlahnya.
+  function designData(full) {
+    const qty = new Map()
+    const missing = []
+    const push = (key, name) => {
+      const id = inv?.[key]?.id
+      if (!id) { missing.push(name); return }
+      qty.set(id, (qty.get(id) ?? 0) + 1)
+    }
+    items.forEach((i) => { const a = G(i.id); push(a.key, a.name) })
+    push(WRAP_KEYS[wsel], wsel < 3 ? WN[wsel] : WR[wsel - 3].name)
+    const cards = items.filter((i) => i.t).map((i) => i.t)
+    return {
+      name: 'Buket Custom ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
+      items: [...qty].map(([itemId, q]) => ({ itemId, qty: q })),
+      missing: [...new Set(missing)],
+      total: bill().T,
+      summary: bill().L.map((l) => l[0]).join(', '),
+      thumbnail: thumb(full),
+      layout: { wrap: wsel, cardText: cards[0] ?? '', items: items.map((i) => ({ id: i.id, x: i.x, y: i.y, r: i.r, s: i.s, f: i.f, z: i.z, t: i.t })) },
+    }
+  }
+  let lastDesign = null
 
   $('done').onclick = () => {
     select(null)
     const met = order.r.filter(([, f]) => f()).length, total = order.r.length
     const n = met === 0 ? 0 : Math.max(1, Math.round((3 * met) / total))
     $('st').textContent = '★'.repeat(n) + '☆'.repeat(3 - n)
-    $('rt').textContent = n === 3 ? 'Buket sempurna!' : n === 2 ? 'Hampir pas, cantik sekali' : n === 1 ? 'Manis, tapi belum sesuai' : 'Buketnya masih kosong'
-    $('rd').textContent = met + ' dari ' + total + ' permintaan pesanan "' + order.t + '" terpenuhi.'
+    const empty = items.length === 0
+    $('rt').textContent = empty ? 'Buketnya masih kosong' : n === 3 ? 'Buket sempurna!' : n === 2 ? 'Hampir pas, cantik sekali' : n === 1 ? 'Manis, tapi belum sesuai' : 'Cantik! Tapi belum sesuai tantangan'
+    $('rd').textContent = empty
+      ? 'Tambahkan bunga dulu dari panel kanan, lalu serahkan lagi.'
+      : met + ' dari ' + total + ' permintaan tantangan "' + order.t + '" terpenuhi. Tantangan ini cuma untuk seru-seruan, buketmu tetap bisa dipesan.'
     const bl = bill()
     $('bill').innerHTML = bl.L.map((l) => '<div style="display:flex;justify-content:space-between;gap:10px"><span>' + l[0] + '</span><span>' + rp(l[1]) + '</span></div>').join('') +
       '<div style="display:flex;justify-content:space-between;font-weight:800;color:var(--ink);border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Total</span><span>' + rp(bl.T) + '</span></div>'
-    $('ri').src = render()
+    const full = render()
+    $('ri').src = full.toDataURL('image/png')
+    lastDesign = empty ? null : designData(full)
+    const ob = $('ord')
+    if (ob) {
+      ob.hidden = !onOrder || empty
+      ob.disabled = false
+      ob.textContent = 'Pesan buket ini · ' + rp(bl.T)
+    }
+    const om = $('ordmsg')
+    if (om) om.textContent = ''
     const dlg = $('dlg')
     dlg.querySelectorAll('.petal').forEach((p) => p.remove())
     if (n === 3) {
@@ -442,6 +485,27 @@ export function initBouquetGame(root) {
     dlg.showModal()
   }
   $('cl').onclick = () => $('dlg').close()
+  if ($('ord')) {
+    $('ord').onclick = async () => {
+      if (!lastDesign || !onOrder) return
+      const ob = $('ord'), om = $('ordmsg')
+      if (!inv || lastDesign.missing.length) {
+        om.textContent = inv
+          ? 'Item ini belum tersedia di toko: ' + lastDesign.missing.join(', ') + '. Ganti dengan item lain ya.'
+          : 'Stok toko belum termuat. Periksa koneksi lalu muat ulang halaman.'
+        return
+      }
+      ob.disabled = true
+      ob.textContent = 'Menyimpan buket...'
+      try {
+        await onOrder(lastDesign)
+      } catch (err) {
+        om.textContent = (err && err.message) || 'Buket gagal disimpan. Coba lagi.'
+        ob.disabled = false
+        ob.textContent = 'Pesan buket ini · ' + rp(lastDesign.total)
+      }
+    }
+  }
   $('clr').onclick = () => { items.forEach((i) => i.e.remove()); items = []; select(null); check() }
   $('nord').onclick = newOrder
 
@@ -451,7 +515,7 @@ export function initBouquetGame(root) {
     api.get('/game/items', { signal: ac.signal })
       .then(({ data }) => {
         const list = data?.data?.items ?? []
-        inv = Object.fromEntries(list.filter((i) => i.assetKey).map((i) => [i.assetKey, { stock: Number(i.stock) || 0, price: Number(i.price) }]))
+        inv = Object.fromEntries(list.filter((i) => i.assetKey).map((i) => [i.assetKey, { id: i.id, stock: Number(i.stock) || 0, price: Number(i.price) }]))
         // buang item di kanvas yang ternyata sudah tidak tersedia (mis. stok habis)
         items.filter((i) => used(G(i.id).key) > left(G(i.id).key)).forEach((i) => { i.e.remove(); items = items.filter((x) => x !== i) })
         const firstWrap = WRAP_KEYS.findIndex((_, k) => wrapOk(k))

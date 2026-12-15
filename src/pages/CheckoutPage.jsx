@@ -79,8 +79,11 @@ function getOrderPayload({
   form,
   quoteToken,
 }) {
+  // buket custom dari game dikirim sebagai designId, bukan sebagai produk katalog
+  const design = cartItems.find(({ product }) => product.designId)
   return {
-    items: cartItems.map(({ product, quantity }) => ({
+    ...(design ? { designId: design.product.designId } : {}),
+    items: cartItems.filter(({ product }) => !product.designId).map(({ product, quantity }) => ({
       // id baris keranjang bisa berbeda per ukuran/warna; kirim id produk aslinya
       productId: product.productId ?? product.id,
       ...(product.variantKey ? { variantKey: product.variantKey } : {}),
