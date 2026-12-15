@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import profileAvatar from '../../assets/customer-home/profile-avatar.png'
@@ -145,6 +145,31 @@ export default function Navbar() {
   const { pathname, hash } = useLocation()
 
   const closeMenu = () => setIsOpen(false)
+  const headerRef = useRef(null)
+
+  // Dropdown Profil (elemen <details>) menutup sendiri saat klik di luar,
+  // saat dropdown lain dibuka, atau saat pindah halaman.
+  useEffect(() => {
+    const closeOthers = (event) => {
+      headerRef.current?.querySelectorAll('details[open]').forEach((d) => {
+        if (!d.contains(event.target)) d.open = false
+      })
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') headerRef.current?.querySelectorAll('details[open]').forEach((d) => { d.open = false })
+    }
+    document.addEventListener('pointerdown', closeOthers)
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOthers)
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+  useEffect(() => {
+    headerRef.current?.querySelectorAll('details[open]').forEach((d) => { d.open = false })
+    setIsNotificationsOpen(false)
+    setIsOpen(false)
+  }, [pathname, hash])
   const getNavLinkProps = (link) =>
     link.requiresCustomer && !isAuthenticated
       ? { to: '/signin', state: { from: link.href } }
@@ -169,7 +194,7 @@ export default function Navbar() {
 
   if (isAuthenticated) {
     return (
-      <header className="sticky top-0 z-50 bg-ivory">
+      <header ref={headerRef} className="sticky top-0 z-50 bg-ivory">
         <nav
           className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-4 md:h-14 md:px-12 lg:h-16 xl:h-20 xl:px-[70px]"
           aria-label={COPY.navLabel}
