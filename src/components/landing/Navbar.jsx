@@ -29,10 +29,10 @@ const CUSTOMER_NAV_LINKS = [
   { label: 'Custome Bouquet', to: '/custom-bouquet' },
 ]
 
-function GlobeIcon() {
+function GlobeIcon({ small = false }) {
   return (
     <svg
-      className="h-5 w-5"
+      className={small ? 'h-4 w-4' : 'h-5 w-5'}
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -98,30 +98,32 @@ function LanguageToggle({ className = '', showName = false }) {
       }}
       aria-label={hint}
       title={hint}
-      className={`relative h-10 items-center gap-1.5 ${className}`}
+      className={`relative items-center ${showName ? 'h-10 gap-1.5' : 'flex-col gap-0.5'} ${className}`}
     >
+      {/* versi navbar desktop: tulisan ENG/IND kecil di atas ikon globe supaya hemat tempat */}
+      {!showName && (
+        <span
+          aria-hidden="true"
+          className={`text-[9px] font-bold leading-none tracking-wide ${
+            isEnglish ? 'text-brand-green' : 'text-neutral-600'
+          }`}
+        >
+          {isEnglish ? 'ENG' : 'IND'}
+        </span>
+      )}
       <span
-        className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
+        className={`flex items-center justify-center transition ${showName ? 'h-10 w-10 rounded-xl' : 'h-8 w-8 rounded-lg'} ${
           isEnglish
             ? 'bg-brand-gradient text-white hover:brightness-95'
             : 'bg-neutral-300 text-neutral-600 hover:bg-neutral-400/60'
         }`}
       >
-        <GlobeIcon />
+        <GlobeIcon small={!showName} />
       </span>
 
-      {showName ? (
+      {showName && (
         <span className="text-base font-bold text-spring-green">
           {isEnglish ? 'English' : 'Bahasa Indonesia'}
-        </span>
-      ) : (
-        <span
-          aria-hidden="true"
-          className={`text-[10px] font-bold leading-none ${
-            isEnglish ? 'text-brand-green' : 'text-neutral-600'
-          }`}
-        >
-          {isEnglish ? 'ENG' : 'IND'}
         </span>
       )}
     </button>

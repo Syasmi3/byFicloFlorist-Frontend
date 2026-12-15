@@ -31,7 +31,8 @@ const AdminRoutes = lazy(() => import('./routes/adminRoutes'))
 export default function App() {
   const { pathname } = useLocation()
   const { isAuthenticated } = useAuth()
-  const [loading, setLoading] = useState(pathname === '/' && !isAuthenticated)
+  // layar pembuka bunga: di beranda pengunjung dan saat panel admin pertama kali dibuka
+  const [loading, setLoading] = useState((pathname === '/' && !isAuthenticated) || pathname.startsWith('/admin'))
   const showChatbot =
     !pathname.startsWith('/admin') &&
     !['/signin', '/signup', '/forgot-password'].includes(pathname)
@@ -41,7 +42,7 @@ export default function App() {
       {loading && <Preloader onFinish={() => setLoading(false)} />}
       <ScrollToHash />
       <Routes>
-        <Route path="admin/*" element={<Suspense fallback={<div className="p-6 text-center text-sm text-neutral-500">Memuat admin...</div>}><AdminRoutes /></Suspense>} />
+        <Route path="admin/*" element={<Suspense fallback={loading ? null : <Preloader onFinish={() => {}} />}><AdminRoutes /></Suspense>} />
         <Route element={<SiteLayout />}>
           <Route index element={isAuthenticated ? <CustomerHomePage /> : <LandingPage />} />
           <Route path="catalog" element={<CatalogPage />} />
