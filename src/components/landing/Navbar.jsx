@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import profileAvatar from '../../assets/customer-home/profile-avatar.png'
@@ -29,10 +29,10 @@ const CUSTOMER_NAV_LINKS = [
   { label: 'Custome Bouquet', to: '/custom-bouquet' },
 ]
 
-function GlobeIcon() {
+function GlobeIcon({ small = false }) {
   return (
     <svg
-      className="h-5 w-5"
+      className={small ? 'h-4 w-4' : 'h-5 w-5'}
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -98,30 +98,32 @@ function LanguageToggle({ className = '', showName = false }) {
       }}
       aria-label={hint}
       title={hint}
-      className={`relative h-10 items-center gap-1.5 ${className}`}
+      className={`relative items-center ${showName ? 'h-10 gap-1.5' : 'flex-col gap-0.5'} ${className}`}
     >
+      {/* versi navbar desktop: tulisan ENG/IND kecil di atas ikon globe supaya hemat tempat */}
+      {!showName && (
+        <span
+          aria-hidden="true"
+          className={`text-[9px] font-bold leading-none tracking-wide ${
+            isEnglish ? 'text-brand-green' : 'text-neutral-600'
+          }`}
+        >
+          {isEnglish ? 'ENG' : 'IND'}
+        </span>
+      )}
       <span
-        className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
+        className={`flex items-center justify-center transition ${showName ? 'h-10 w-10 rounded-xl' : 'h-8 w-8 rounded-lg'} ${
           isEnglish
             ? 'bg-brand-gradient text-white hover:brightness-95'
             : 'bg-neutral-300 text-neutral-600 hover:bg-neutral-400/60'
         }`}
       >
-        <GlobeIcon />
+        <GlobeIcon small={!showName} />
       </span>
 
-      {showName ? (
+      {showName && (
         <span className="text-base font-bold text-spring-green">
           {isEnglish ? 'English' : 'Bahasa Indonesia'}
-        </span>
-      ) : (
-        <span
-          aria-hidden="true"
-          className={`text-[10px] font-bold leading-none ${
-            isEnglish ? 'text-brand-green' : 'text-neutral-600'
-          }`}
-        >
-          {isEnglish ? 'ENG' : 'IND'}
         </span>
       )}
     </button>
@@ -143,6 +145,31 @@ export default function Navbar() {
   const { pathname, hash } = useLocation()
 
   const closeMenu = () => setIsOpen(false)
+  const headerRef = useRef(null)
+
+  // Dropdown Profil (elemen <details>) menutup sendiri saat klik di luar,
+  // saat dropdown lain dibuka, atau saat pindah halaman.
+  useEffect(() => {
+    const closeOthers = (event) => {
+      headerRef.current?.querySelectorAll('details[open]').forEach((d) => {
+        if (!d.contains(event.target)) d.open = false
+      })
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') headerRef.current?.querySelectorAll('details[open]').forEach((d) => { d.open = false })
+    }
+    document.addEventListener('pointerdown', closeOthers)
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOthers)
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+  useEffect(() => {
+    headerRef.current?.querySelectorAll('details[open]').forEach((d) => { d.open = false })
+    setIsNotificationsOpen(false)
+    setIsOpen(false)
+  }, [pathname, hash])
   const getNavLinkProps = (link) =>
     link.requiresCustomer && !isAuthenticated
       ? { to: '/signin', state: { from: link.href } }
@@ -167,7 +194,7 @@ export default function Navbar() {
 
   if (isAuthenticated) {
     return (
-      <header className="sticky top-0 z-50 bg-ivory">
+      <header ref={headerRef} className="sticky top-0 z-50 bg-ivory">
         <nav
           className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-4 md:h-14 md:px-12 lg:h-16 xl:h-20 xl:px-[70px]"
           aria-label={COPY.navLabel}
@@ -213,7 +240,11 @@ export default function Navbar() {
                   Profile
                 </summary>
                 <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-[#ede6d6] bg-white p-3 shadow-lg">
+                  <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || (user?.role === 'admin' ? 'Admin' : 'Pelanggan')}</p>
                   <p className="truncate text-xs text-neutral-600">{user?.email}</p>
+                  <Link to="/profile" className="mt-3 block rounded-lg px-3 py-2 text-sm font-semibold text-spring-green hover:bg-sage">
+                    Profil saya
+                  </Link>
                   <button
                     type="button"
                     onClick={handleSignOut}
@@ -350,13 +381,17 @@ export default function Navbar() {
                 className="h-8 w-8 cursor-pointer list-none overflow-hidden rounded-full [&::-webkit-details-marker]:hidden lg:h-9 lg:w-9 xl:h-11 xl:w-11"
               >
                 <img
-                  src={user?.avatarUrl ?? profileAvatar}
+                  src={user?.avatar ?? profileAvatar}
                   alt=""
                   className="h-full w-full object-cover"
                 />
               </summary>
               <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-[#ede6d6] bg-white p-3 shadow-lg">
+                <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || (user?.role === 'admin' ? 'Admin' : 'Pelanggan')}</p>
                 <p className="truncate text-xs text-neutral-600">{user?.email}</p>
+                <Link to="/profile" className="mt-3 block rounded-lg px-3 py-2 text-sm font-semibold text-spring-green hover:bg-sage">
+                  Profil saya
+                </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}
@@ -389,6 +424,11 @@ export default function Navbar() {
               </li>
             ))}
             <li className="py-3 text-sm text-neutral-600">{user?.email}</li>
+            <li>
+              <Link to="/profile" onClick={closeMenu} className="block py-3 text-base font-bold text-spring-green">
+                Profil saya
+              </Link>
+            </li>
             <li>
               <button type="button" onClick={handleSignOut} className="block w-full py-3 text-left font-bold text-spring-green">
                 Sign Out

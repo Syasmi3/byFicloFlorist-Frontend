@@ -21,15 +21,18 @@ import PaymentPage from './pages/PaymentPage'
 import CustomBouquetPage from './pages/CustomBouquetPage'
 import GoogleCallbackPage from './pages/GoogleCallbackPage'
 import LegalPage from './pages/LegalPage'
+import ProfilePage from './pages/ProfilePage'
 import { useAuth } from './context/AuthContext'
 import RequireCustomer from './components/auth/RequireCustomer'
+import RequireLogin from './components/auth/RequireLogin'
 
 const AdminRoutes = lazy(() => import('./routes/adminRoutes'))
 
 export default function App() {
   const { pathname } = useLocation()
   const { isAuthenticated } = useAuth()
-  const [loading, setLoading] = useState(pathname === '/' && !isAuthenticated)
+  // layar pembuka bunga: di beranda pengunjung dan saat panel admin pertama kali dibuka
+  const [loading, setLoading] = useState((pathname === '/' && !isAuthenticated) || pathname.startsWith('/admin'))
   const showChatbot =
     !pathname.startsWith('/admin') &&
     !['/signin', '/signup', '/forgot-password'].includes(pathname)
@@ -39,7 +42,7 @@ export default function App() {
       {loading && <Preloader onFinish={() => setLoading(false)} />}
       <ScrollToHash />
       <Routes>
-        <Route path="admin/*" element={<Suspense fallback={<div className="p-6 text-center text-sm text-neutral-500">Memuat admin...</div>}><AdminRoutes /></Suspense>} />
+        <Route path="admin/*" element={<Suspense fallback={loading ? null : <Preloader onFinish={() => {}} />}><AdminRoutes /></Suspense>} />
         <Route element={<SiteLayout />}>
           <Route index element={isAuthenticated ? <CustomerHomePage /> : <LandingPage />} />
           <Route path="catalog" element={<CatalogPage />} />
@@ -51,6 +54,10 @@ export default function App() {
             <Route path="orders" element={<MyOrdersPage />} />
             <Route path="my-orders" element={<MyOrdersPage />} />
             <Route path="orders/:id/receipt" element={<OrderReceiptPage />} />
+          </Route>
+          {/* Profil bisa dibuka dari web pelanggan oleh akun apa pun yang login, termasuk admin */}
+          <Route element={<RequireLogin />}>
+            <Route path="profile" element={<ProfilePage />} />
           </Route>
           <Route path="custom-bouquet" element={<CustomBouquetPage />} />
           <Route path="privacy" element={<LegalPage docKey="privacy" />} />

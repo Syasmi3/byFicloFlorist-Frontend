@@ -10,10 +10,7 @@ export function useAdminOrders() {
   return context
 }
 
+// Struk terbit otomatis saat pembayaran diverifikasi (receipt_issued_at di backend).
 export function isAdminOrderReceiptAvailable(order) {
-  return Boolean(
-    order?.verifiedAt ||
-      ['Diproses', 'Dikirim', 'Selesai'].includes(order?.status) ||
-      ['verified', 'payment-verified'].includes(order?.paymentStatus)
-  )
+  return Boolean(order?.receiptAvailable || ['processing', 'shipped', 'completed'].includes(order?.statusCode))
 }

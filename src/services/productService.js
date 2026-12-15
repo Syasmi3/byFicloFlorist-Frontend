@@ -24,7 +24,7 @@ const imageFiles = import.meta.glob('../assets/{best-seller,our-katalog}/*.{jpg,
   eager: true,
   import: 'default',
 })
-const resolveImage = (key) =>
+export const resolveImage = (key) =>
   !key ? null : /^https?:\/\//.test(key) ? key : imageFiles[`../assets/${key}`] ?? null
 
 export const EMPTY_QUERY = {
@@ -138,10 +138,34 @@ export async function getProductById(id) {
     // TODO: Confirm the product-detail endpoint contract with the backend team.
     const { data } = await api.get(`/products/${encodeURIComponent(id)}`)
     const product = data.data?.item ?? data.data
-    return { ...product, image: resolveImage(product.image) }
+    return {
+      ...product,
+      image: resolveImage(product.image),
+      // galeri: kunci aset / URL -> URL yang bisa ditampilkan
+      images: (product.images ?? []).map(resolveImage).filter(Boolean),
+    }
   } catch (error) {
     const apiError = toApiError(error)
     if (apiError.status === 404) return null
     throw apiError
+  }
+}
+/** Ulasan asli dari backend: { summary: { average, count, distribution }, items, canReview } */
+export async function getProductReviews(id, page = 1) {
+  if (USE_MOCK) return null
+  try {
+    const { data } = await api.get(`/products/${encodeURIComponent(id)}/reviews`, { params: { page, limit: 5 } })
+    return data.data
+  } catch (error) {
+    throw toApiError(error)
+  }
+}
+
+export async function createProductReview(id, { rating, comment }) {
+  try {
+    const { data } = await api.post(`/products/${encodeURIComponent(id)}/reviews`, { rating, comment })
+    return data.data
+  } catch (error) {
+    throw toApiError(error)
   }
 }

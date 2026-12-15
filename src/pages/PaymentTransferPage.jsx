@@ -67,6 +67,7 @@ export default function PaymentTransferPage({
   defaultSenderName = '',
   whatsappUrl,
   onSubmit,
+  rejectedReason = '',
 }) {
   const [deadlineAt] = useState(() =>
     deadline ? Date.parse(deadline) : null,
@@ -193,6 +194,11 @@ export default function PaymentTransferPage({
         <div>
           <h1 className="pay-title">Pembayaran via Transfer {bankName}</h1>
           <p className="pay-subtitle">Transfer sesuai nominal, lalu unggah bukti pembayaranmu.</p>
+          {rejectedReason && (
+            <p className="pay-rejected" role="alert">
+              <strong>Bukti pembayaran ditolak:</strong> {rejectedReason.replace(/\.\s*$/, "")}. Silakan unggah ulang bukti yang benar.
+            </p>
+          )}
         </div>
         <div className={`pay-timer${expired ? ' is-expired' : ''}`}>
           <div>

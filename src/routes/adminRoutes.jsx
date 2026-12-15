@@ -8,6 +8,14 @@ import AdminLoginPage from '../pages/admin/AdminLoginPage'
 import AdminOrderDetailPage from '../pages/admin/AdminOrderDetailPage'
 import AdminOrderReceiptPage from '../pages/admin/AdminOrderReceiptPage'
 import AdminOrdersPage from '../pages/admin/AdminOrdersPage'
+import AdminProductsPage from '../pages/admin/AdminProductsPage'
+import AdminInventoryPage from '../pages/admin/AdminInventoryPage'
+import AdminInventoryFormPage from '../pages/admin/AdminInventoryFormPage'
+import AdminProductFormPage from '../pages/admin/AdminProductFormPage'
+import AdminReportsPage from '../pages/admin/AdminReportsPage'
+import AdminSettingsPage from '../pages/admin/AdminSettingsPage'
+import AdminEmailTemplatePage from '../pages/admin/AdminEmailTemplatePage'
+import AdminProfilePage from '../pages/admin/AdminProfilePage'
 
 function AdminRoute() {
   const { isAuthenticated, user } = useAuth()
@@ -47,6 +55,16 @@ export default function AdminRoutes() {
           <Route path="pesanan" element={<AdminOrdersPage />} />
           <Route path="pesanan/:id/struk" element={<AdminOrderReceiptPage />} />
           <Route path="pesanan/:id" element={<AdminOrderDetailPage />} />
+          <Route path="produk" element={<AdminProductsPage />} />
+          <Route path="produk/tambah" element={<AdminProductFormPage />} />
+          <Route path="produk/:id/ubah" element={<AdminProductFormPage />} />
+          <Route path="inventaris" element={<AdminInventoryPage />} />
+          <Route path="inventaris/tambah" element={<AdminInventoryFormPage />} />
+          <Route path="inventaris/:id/ubah" element={<AdminInventoryFormPage />} />
+          <Route path="laporan" element={<AdminReportsPage />} />
+          <Route path="pengaturan" element={<AdminSettingsPage />} />
+          <Route path="pengaturan/template/:key" element={<AdminEmailTemplatePage />} />
+          <Route path="profil" element={<AdminProfilePage />} />
           <Route path="*" element={<AdminPageComingSoon />} />
         </Route>
       </Route>

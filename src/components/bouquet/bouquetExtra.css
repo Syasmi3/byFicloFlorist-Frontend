@@ -56,3 +56,11 @@
   .cyb .it img,.cyb .it.sel .rh,.cyb dialog[open],.cyb dialog .petal{animation:none}
   .cyb .grid button,.cyb .grid button img,.cyb .tools2 button,.cyb .primary{transition:none}
 }
+
+/* Label stok dari Inventaris admin */
+.cyb .stk { display:block; font-style:normal; font-size:11px; font-weight:700; margin-top:2px }
+.cyb .stk.low { color:#b7791f }
+.cyb .stk.out { color:#b3405b }
+.cyb .grid button:disabled, .cyb #wp button:disabled { opacity:.45; cursor:not-allowed; filter:grayscale(.6) }
+.cyb #tot.warn::after { content: attr(data-msg); display:block; width:100%; color:#b3405b; font-size:13px; font-weight:600 }
+.cyb #tot.warn { flex-wrap: wrap }

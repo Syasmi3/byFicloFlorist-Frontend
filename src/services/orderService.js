@@ -23,44 +23,67 @@ const number = (...values) => {
   return value === undefined ? undefined : Number(value)
 }
 
+// Kode status backend -> kosakata status halaman pelanggan.
+// awaiting_verification tetap "menunggu pembayaran" dengan paymentStatus pending-verification.
+const BACKEND_STATUS = {
+  pending_payment: { status: 'waiting-payment', paymentStatus: 'unpaid' },
+  awaiting_verification: { status: 'waiting-payment', paymentStatus: 'pending-verification' },
+  rejected: { status: 'rejected', paymentStatus: 'rejected' },
+  processing: { status: 'processing', paymentStatus: 'verified' },
+  shipped: { status: 'shipped', paymentStatus: 'verified' },
+  completed: { status: 'completed', paymentStatus: 'verified' },
+  expired: { status: 'expired', paymentStatus: 'expired' },
+  cancelled: { status: 'cancelled', paymentStatus: '' },
+}
+
 export function mapCustomerOrder(order = {}) {
   const customer = order.customer ?? order.user ?? {}
     const totals =
     order.totals ?? order.pricing ?? order.summary ?? order.payment ?? {}
   const sourceItems = Array.isArray(order.items) ? order.items : []
   const resourceId = order.id ?? order.uuid ?? order.orderId
+  const recipient = order.recipient && typeof order.recipient === 'object' ? order.recipient : {}
+  const delivery = order.delivery ?? {}
 
   return {
     ...order,
     resourceId: text(resourceId),
     id: text(order.orderNumber ?? order.number ?? order.code ?? resourceId),
     createdAt: order.createdAt ?? order.orderedAt ?? '',
-    status: order.status ?? '',
-    paymentStatus: order.paymentStatus ?? '',
-    paymentDeadlineAt: order.paymentDeadlineAt ?? order.paymentDeadline ?? '',
-    paymentVerifiedAt: order.paymentVerifiedAt ?? order.verifiedAt ?? '',
-    paymentSenderName: order.senderName ?? order.paymentSenderName ?? '',
+    backendStatus: order.status ?? '',
+    status: BACKEND_STATUS[order.status]?.status ?? order.status ?? '',
+    paymentStatus: BACKEND_STATUS[order.status]?.paymentStatus ?? order.paymentStatus ?? '',
+    paymentDeadlineAt:
+      order.paymentInstructions?.deadline ?? order.paymentDeadlineAt ?? order.paymentDeadline ?? '',
+    paymentVerifiedAt: order.paidAt ?? order.paymentVerifiedAt ?? order.verifiedAt ?? '',
+    paymentSenderName:
+      order.payment?.senderName ?? order.senderName ?? order.paymentSenderName ?? '',
+    paymentRejectReason: text(order.payment?.rejectReason ?? ''),
+    paymentRejectNote: text(order.payment?.rejectNote ?? ''),
+    // rekening tujuan dari Pengaturan admin (hanya ada selama pesanan masih bisa dibayar)
+    paymentInstructions: order.paymentInstructions ?? null,
     customerName: text(
-      order.recipientName ?? customer.name ?? order.customerName,
+      recipient.name ?? order.recipientName ?? customer.name ?? order.customerName,
       'Pelanggan'
     ),
-    recipient: text(order.recipientName ?? customer.name ?? order.customerName),
-    phone: text(order.recipientPhone ?? customer.phone ?? order.phone),
-    fulfillment: order.deliveryMethod ?? order.fulfillment ?? 'delivery',
-    address: text(order.address?.fullAddress ?? order.address ?? order.deliveryAddress),
-    city: text(order.districtCity ?? order.city),
-    postalCode: text(order.postalCode),
-    deliveryDate: order.deliveryDate ?? '',
-    deliveryTime: order.deliverySlot ?? order.deliveryTime ?? '',
+    recipient: text(recipient.name ?? order.recipientName ?? customer.name ?? order.customerName),
+    phone: text(recipient.phone ?? order.recipientPhone ?? customer.phone ?? order.phone),
+    fulfillment: delivery.method ?? order.deliveryMethod ?? order.fulfillment ?? 'delivery',
+    address: text(recipient.address ?? order.address?.fullAddress ?? order.address ?? order.deliveryAddress),
+    city: text(recipient.districtCity ?? order.districtCity ?? order.city),
+    postalCode: text(recipient.postalCode ?? order.postalCode),
+    deliveryDate: delivery.date ?? order.deliveryDate ?? '',
+    deliveryTime: delivery.slot ?? order.deliverySlot ?? order.deliveryTime ?? '',
     accountName: text(customer.name ?? order.customerName),
     items: sourceItems.map((item, index) => ({
       ...item,
       id: text(item.id ?? item.productId, `${resourceId ?? 'item'}-${index}`),
+      type: item.type === 'addon' || String(item.id ?? '').startsWith('addon-') ? 'addon' : 'product',
       name: text(item.productName ?? item.name ?? item.product?.name, 'Produk'),
       image: item.image ?? item.product?.image ?? '',
       price: number(item.unitPrice, item.price),
       quantity: number(item.quantity, item.qty),
-      size: text(item.variantName ?? item.variant),
+      size: text(item.variantLabel ?? item.variantName ?? item.variant),
       color: text(item.color),
     })),
     subtotal: number(order.subtotal, totals.subtotal),
