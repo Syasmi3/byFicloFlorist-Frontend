@@ -1,4 +1,6 @@
 import heroImage from '../../assets/heroo.jpg'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
 
 const COPY = {
   welcome: 'Welcome To',
@@ -8,7 +10,7 @@ const COPY = {
 }
 
 export default function Hero() {
-
+  const { isAuthenticated } = useAuth()
   return (
     <section
       id="home"
@@ -51,12 +53,13 @@ export default function Hero() {
             {COPY.description}
           </p>
 
-          <a
-            href="#catalog"
+          <Link
+            to={isAuthenticated ? '/catalog' : '/signin'}
+            state={isAuthenticated ? undefined : { from: '/catalog' }}
             className="mt-2 inline-flex h-5 items-center rounded-md bg-brand-gradient px-4 text-[7px] font-bold text-white transition hover:brightness-95 sm:mt-8 sm:h-12 sm:rounded-xl sm:px-10 sm:text-base lg:text-lg"
           >
             {COPY.order}
-          </a>
+          </Link>
         </div>
       </div>
     </section>

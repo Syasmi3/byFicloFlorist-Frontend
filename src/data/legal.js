@@ -13,6 +13,12 @@ export const LEGAL_DOCS = {
         ],
       },
       {
+        heading: 'Sign in with Google',
+        paragraphs: [
+          'If you choose to sign in with Google, we receive your name and email address from your Google account to create or access your by.Ficlo account. We never receive your Google password, and we do not access any other data in your Google account.',
+        ],
+      },
+      {
         heading: 'How we use your information',
         paragraphs: [
           'We use your information to process and deliver your order, verify your payment, send order status notifications through the website and email, and answer your questions.',

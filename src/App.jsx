@@ -19,7 +19,8 @@ import MyOrdersPage from './pages/MyOrdersPage'
 import OrderReceiptPage from './pages/OrderReceiptPage'
 import PaymentPage from './pages/PaymentPage'
 import CustomBouquetPage from './pages/CustomBouquetPage'
-import RecommendationPage from './pages/RecommendationPage'
+import GoogleCallbackPage from './pages/GoogleCallbackPage'
+import LegalPage from './pages/LegalPage'
 import { useAuth } from './context/AuthContext'
 import RequireCustomer from './components/auth/RequireCustomer'
 
@@ -52,10 +53,12 @@ export default function App() {
             <Route path="orders/:id/receipt" element={<OrderReceiptPage />} />
           </Route>
           <Route path="custom-bouquet" element={<CustomBouquetPage />} />
-          <Route path="rekomendasi" element={<RecommendationPage />} />
+          <Route path="privacy" element={<LegalPage docKey="privacy" />} />
+          <Route path="terms" element={<LegalPage docKey="terms" />} />
         </Route>
         <Route path="signup" element={<SignUpPage />} />
         <Route path="signin" element={<SignInPage />} />
+        <Route path="auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
