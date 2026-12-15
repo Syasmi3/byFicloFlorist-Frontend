@@ -17,7 +17,7 @@ function isAwaitingVerification(order) {
   return (
     order.paymentStatus === 'pending-verification' ||
     order.status === 'pending-verification'
-  )
+  ) && order.status !== 'rejected'
 }
 
 export default function PaymentPage() {
@@ -92,7 +92,10 @@ export default function PaymentPage() {
     return <PaymentVerificationPage order={order} bankName={STORE_CONFIG.bank.name} />
   }
 
-  const accountNumber = STORE_CONFIG.bank.accountNumber.replace(
+  // rekening tujuan diambil dari Pengaturan admin lewat backend; config lokal hanya cadangan
+  const bank = order.paymentInstructions ?? {}
+  const bankName = bank.bankName || STORE_CONFIG.bank.name
+  const accountNumber = String(bank.accountNumber || STORE_CONFIG.bank.accountNumber).replace(/\s+/g, '').replace(
     /^(\d{3})(\d{3})(\d+)$/,
     '$1 $2 $3'
   )
@@ -107,9 +110,14 @@ export default function PaymentPage() {
       total={order.total}
       uniqueCode={order.uniqueCode}
       deadline={order.paymentDeadlineAt}
-      bankName={STORE_CONFIG.bank.name}
+      bankName={bankName}
       accountNumber={accountNumber}
-      accountName={STORE_CONFIG.bank.accountHolder}
+      accountName={bank.accountName || STORE_CONFIG.bank.accountHolder}
+      rejectedReason={
+        order.status === 'rejected'
+          ? [order.paymentRejectReason, order.paymentRejectNote].filter(Boolean).join(' — ') || 'Bukti sebelumnya ditolak admin'
+          : ''
+      }
       defaultSenderName={order.customerName}
       whatsappUrl={supportUrl}
       onSubmit={handleProofSubmit}

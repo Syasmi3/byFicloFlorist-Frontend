@@ -37,8 +37,8 @@ function formatDeliveryDate(value) {
 }
 
 export default function PaymentVerificationPage({ order, bankName = 'BCA' }) {
-  const products = order.items.filter((item) => !item.id.startsWith('addon-'))
-  const addons = order.items.filter((item) => item.id.startsWith('addon-'))
+  const products = order.items.filter((item) => item.type !== 'addon')
+  const addons = order.items.filter((item) => item.type === 'addon')
   const product = products[0] ?? order.items[0]
   const deliveryStatus = order.fulfillment === 'delivery' ? 'Dikirim' : 'Ambil sendiri'
   const address = order.fulfillment === 'delivery'

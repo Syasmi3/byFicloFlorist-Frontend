@@ -37,30 +37,32 @@ function CheckoutProgress({ activeStep }) {
   const steps = ['Detail Pesanan', 'Pembayaran', 'Selesai']
 
   return (
-    <ol aria-label="Tahap pemesanan" className="mx-auto flex w-full max-w-[560px] items-center justify-center">
+    <ol aria-label="Tahap pemesanan" className="mx-auto flex w-full max-w-[760px] items-center justify-center">
       {steps.map((label, index) => {
         const step = index + 1
         const complete = step < activeStep
         const active = step === activeStep
         return (
-          <li key={label} className="flex min-w-0 flex-1 items-center last:flex-none">
-            <span className="flex items-center gap-2">
-              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
-                active || complete
-                  ? 'border-[#a64b62] bg-[#a64b62] text-white'
-                  : 'border-[#ebe2d8] bg-white text-[#6b7355]'
+          <li key={label} className="flex min-w-0 flex-1 items-center last:flex-none" aria-current={active ? 'step' : undefined}>
+            <span className="flex items-center gap-3">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-[15px] font-semibold ${
+                complete
+                  ? 'border-[#4b5232] bg-[#4b5232] text-white'
+                  : active
+                    ? 'border-[#a64b62] bg-[#a64b62] text-white'
+                    : 'border-[#ebe2d8] bg-white text-[#6b7355]'
               }`}>
                 {complete ? '✓' : step}
               </span>
-              <span className={`whitespace-nowrap text-[10px] sm:text-xs ${
-                active ? 'font-semibold text-[#4b5232]' : 'text-[#6b7355]'
+              <span className={`whitespace-nowrap text-[15px] sm:text-lg ${
+                active || complete ? 'font-medium text-[#2e3222]' : 'text-[#6b7355]'
               }`}>
                 {label}
               </span>
             </span>
             {index < steps.length - 1 && (
-              <span className={`mx-2 h-px flex-1 sm:mx-4 ${
-                complete ? 'bg-[#a64b62]' : 'bg-[#ebe2d8]'
+              <span className={`mx-3 h-0.5 flex-1 sm:mx-5 ${
+                complete ? 'bg-[#4b5232]' : 'bg-[#ebe2d8]'
               }`} />
             )}
           </li>
@@ -79,15 +81,11 @@ function getOrderPayload({
 }) {
   return {
     items: cartItems.map(({ product, quantity }) => ({
-      productId: product.id,
+      // id baris keranjang bisa berbeda per ukuran/warna; kirim id produk aslinya
+      productId: product.productId ?? product.id,
       ...(product.variantKey ? { variantKey: product.variantKey } : {}),
-            ...(product.color && (!Array.isArray(product.color) || product.color.length)
-        ? {
-            color: Array.isArray(product.color)
-              ? product.color.join(',')
-              : product.color,
-          }
-        : {}),
+      // hanya kirim warna yang DIPILIH pelanggan (satu nama), bukan daftar warna produk
+      ...(typeof product.color === 'string' && product.color ? { color: product.color } : {}),
       qty: quantity,
     })),
     addOns: selectedAddons.map((id) => ({ id })),
