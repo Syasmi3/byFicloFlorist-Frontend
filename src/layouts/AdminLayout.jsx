@@ -102,6 +102,9 @@ export default function AdminLayout() {
   const [awaiting, setAwaiting] = useState(0)
   const [search, setSearch] = useState('')
   const panelRef = useRef(null)
+  // Menu samping di layar HP: tersembunyi, dibuka lewat tombol hamburger (tidak berpengaruh di layar lebar).
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = () => setMenuOpen(false)
 
   const refreshNotifications = useCallback(async () => {
     try {
@@ -165,17 +168,32 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-[#FCF6F3] font-sans text-brand-green lg:flex">
-      <aside className="min-w-0 bg-[#626B45] px-4 py-4 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between lg:px-4 lg:py-6">
+      {menuOpen && <div aria-hidden="true" onClick={closeMenu} className="fixed inset-0 z-40 bg-black/40 lg:hidden" />}
+      <aside
+        className={`fixed left-0 top-0 z-50 flex h-full w-64 max-w-[85vw] min-w-0 flex-col justify-between overflow-y-auto bg-[#626B45] px-4 py-4 text-white transition-transform duration-200 ${
+          menuOpen ? 'translate-x-0' : '-translate-x-full'
+        } lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-screen lg:w-60 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:flex-col lg:justify-between lg:overflow-visible lg:px-4 lg:py-6`}
+      >
+        <button
+          type="button"
+          aria-label="Tutup menu"
+          onClick={closeMenu}
+          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white/10 lg:hidden"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
         <div>
-          <Link to="/admin/dashboard" aria-label="Dashboard by.Ficlo" className="relative mb-5 flex h-[60px] w-[150px] items-center overflow-hidden lg:mb-8">
+          <Link to="/admin/dashboard" onClick={closeMenu} aria-label="Dashboard by.Ficlo" className="relative mb-5 flex h-[60px] w-[150px] items-center overflow-hidden lg:mb-8">
             <img src={adminLogo} alt="by.Ficlo Bouquet & Dekorasi" className="absolute left-[-15.36%] top-[-36.57%] h-[289.82%] w-[125.89%] max-w-none" />
           </Link>
           <p className="mb-3 px-3 text-sm font-bold tracking-wide text-white">MENU UTAMA</p>
           <nav aria-label="Menu admin">
-            <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:flex lg:flex-col lg:gap-2">
+            <ul className="grid grid-cols-1 gap-1 lg:flex lg:flex-col lg:gap-2">
               {mainNavigation.map((item) => (
                 <li key={item.to}>
-                  <NavLink to={item.to} className={navClass}>
+                  <NavLink to={item.to} className={navClass} onClick={closeMenu}>
                     {({ isActive }) => (
                       <>
                         <img src={item.icon} alt="" className={`h-6 w-6 shrink-0 object-contain ${isActive ? '' : 'brightness-0 invert'}`} />
@@ -189,10 +207,10 @@ export default function AdminLayout() {
           </nav>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-2 lg:block">
-          <div className="flex min-w-0 flex-1 items-center gap-2 lg:block">
+        <div className="mt-4 flex flex-col gap-1 lg:block">
+          <div className="flex min-w-0 flex-col gap-1 lg:block">
             <p className="mb-3 hidden px-3 text-sm font-bold tracking-wide text-white lg:block">PENGATURAN</p>
-            <NavLink to="/admin/pengaturan" className={navClass}>
+            <NavLink to="/admin/pengaturan" className={navClass} onClick={closeMenu}>
               {({ isActive }) => (
                 <>
                   <img src={settingsIcon} alt="" className={`h-6 w-6 shrink-0 object-contain ${isActive ? '' : 'brightness-0 invert'}`} />
@@ -200,7 +218,7 @@ export default function AdminLayout() {
                 </>
               )}
             </NavLink>
-            <NavLink to="/admin/profil" className={navClass}>
+            <NavLink to="/admin/profil" className={navClass} onClick={closeMenu}>
               {({ isActive }) => (
                 <>
                   {user?.avatar ? (
@@ -230,6 +248,17 @@ export default function AdminLayout() {
       <div className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
         <div className="mx-auto max-w-[1240px]">
           <header className="flex min-h-14 items-center gap-3 sm:gap-6">
+            <button
+              type="button"
+              aria-label="Buka menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#F3E2E6] bg-white text-brand-green shadow-sm lg:hidden"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
             <form onSubmit={submitSearch} className="min-w-0 flex-1" role="search">
               <label className="flex h-14 items-center gap-4 rounded-full border border-[#F3E2E6] bg-white px-5 shadow-sm">
                 <img src={searchIcon} alt="" className="h-5 w-5 shrink-0 opacity-60" />
