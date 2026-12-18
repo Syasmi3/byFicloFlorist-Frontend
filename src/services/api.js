@@ -13,8 +13,10 @@ api.interceptors.request.use((config) => {
   const raw = localStorage.getItem(AUTH_KEY) ?? sessionStorage.getItem(AUTH_KEY)
   if (raw) {
     try {
-      const { token } = JSON.parse(raw)
-      if (token) config.headers.Authorization = `Bearer ${token}`
+      const parsed = JSON.parse(raw)
+      if (typeof parsed?.token === 'string' && parsed.token.trim() && parsed?.user?.role) {
+        config.headers.Authorization = `Bearer ${parsed.token}`
+      }
     } catch {
     }
   }

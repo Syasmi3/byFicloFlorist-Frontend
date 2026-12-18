@@ -107,24 +107,24 @@ function LegalDialog({ doc, onClose }) {
 }
 
 export default function Footer() {
-  const { isAuthenticated, user } = useAuth()
+  const { isCustomer, isAdmin } = useAuth()
   const [openKey, setOpenKey] = useState(null)
   const doc = openKey ? LEGAL_DOCS[openKey] : null
 
   const getFooterLinkProps = (link) => {
     if (!link.customBouquet) return { to: link.href }
-    if (!isAuthenticated) {
-      return { to: '/signin', state: { from: '/custom-bouquet' } }
-    }
-    if (user?.role === 'admin') {
+    if (isAdmin) {
       return { to: '/admin/dashboard' }
+    }
+    if (!isCustomer) {
+      return { to: '/signin', state: { from: '/custom-bouquet' } }
     }
     return { to: '/custom-bouquet' }
   }
 
   return (
     <footer className={`bg-ivory ${
-      isAuthenticated
+      isCustomer
         ? 'px-4 py-4 md:px-[4.5vw] md:py-[18px] lg:py-5 xl:px-0 xl:py-[25px]'
         : 'px-4 pb-6 pt-8 sm:px-6 lg:px-4'
     }`}>
@@ -135,11 +135,11 @@ export default function Footer() {
               <img
                 src={logo}
                 alt="by.ficlo Bouquet & Dekorasi"
-                className={`h-12 w-auto ${isAuthenticated ? 'md:h-[42px] lg:h-12 xl:h-[60px]' : ''}`}
+                className={`h-12 w-auto ${isCustomer ? 'md:h-[42px] lg:h-12 xl:h-[60px]' : ''}`}
               />
             </Link>
             <p className={`mt-2 font-medium leading-5 text-raspberry ${
-              isAuthenticated ? 'text-xs md:text-xs lg:text-sm xl:mt-3 xl:text-base' : 'text-sm sm:text-base'
+              isCustomer ? 'text-xs md:text-xs lg:text-sm xl:mt-3 xl:text-base' : 'text-sm sm:text-base'
             }`}>
               A boutique florist based in Depok, dedicated to crafting
               beautiful fresh flower bouquets, graduation arrangements, and
@@ -150,7 +150,7 @@ export default function Footer() {
           <nav
             aria-label="Navigasi footer"
             className={`flex ${
-              isAuthenticated ? 'gap-7 lg:gap-8 xl:gap-10' : 'gap-16 sm:gap-20'
+              isCustomer ? 'gap-7 lg:gap-8 xl:gap-10' : 'gap-16 sm:gap-20'
             }`}
           >
             {FOOTER_LINKS.map((column, index) => (
@@ -162,7 +162,7 @@ export default function Footer() {
                       <Link
                         {...getFooterLinkProps(link)}
                         className={`font-medium leading-5 text-raspberry underline-offset-4 hover:underline ${
-                          isAuthenticated ? 'text-xs lg:text-sm xl:text-base' : 'text-sm sm:text-base'
+                          isCustomer ? 'text-xs lg:text-sm xl:text-base' : 'text-sm sm:text-base'
                         }`}
                       >
                         {link.label}
@@ -176,17 +176,17 @@ export default function Footer() {
 
         {/* Baris bawah: hak cipta, Privacy Policy | Terms of Service */}
         <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
-          isAuthenticated ? 'mt-7 lg:mt-8 xl:mt-10' : 'mt-8'
+          isCustomer ? 'mt-7 lg:mt-8 xl:mt-10' : 'mt-8'
         }`}>
           <p className={`font-bold leading-5 text-spring-green ${
-            isAuthenticated ? 'text-xs lg:text-sm xl:text-base' : 'text-sm'
+            isCustomer ? 'text-xs lg:text-sm xl:text-base' : 'text-sm'
           }`}>
             © {new Date().getFullYear()} by.Ficlo Bouquet &amp; Florist Depok.
             All rights reserved.
           </p>
 
           <ul className={`flex items-center gap-3 font-bold leading-5 text-spring-green ${
-            isAuthenticated ? 'text-xs lg:text-sm xl:text-base' : 'text-sm'
+            isCustomer ? 'text-xs lg:text-sm xl:text-base' : 'text-sm'
           }`}>
             {LEGAL_LINKS.map((link, index) => (
               <li key={link.key} className="flex items-center gap-3">

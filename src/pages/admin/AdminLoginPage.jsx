@@ -29,13 +29,14 @@ function EyeIcon({ open }) {
 export default function AdminLoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { login, isAuthenticated, user } = useAuth()
+  const { login, isAdmin, isCustomer } = useAuth()
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
-  // Admin yang sudah masuk langsung diarahkan ke dashboard.
-  if (isAuthenticated && user?.role === 'admin') return <Navigate to="/admin/dashboard" replace />
+  // Admin yang sudah masuk langsung diarahkan ke dashboard; pelanggan diarahkan ke halaman pelanggan.
+  if (isAdmin) return <Navigate to="/admin/dashboard" replace />
+  if (isCustomer) return <Navigate to="/" replace />
 
   async function handleLogin(event) {
     event.preventDefault()

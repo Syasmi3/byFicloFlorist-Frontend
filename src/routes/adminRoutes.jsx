@@ -3,7 +3,6 @@ import { AdminOrdersProvider } from '../components/admin/AdminOrdersContext'
 import { useAuth } from '../context/AuthContext'
 import AdminLayout from '../layouts/AdminLayout'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage'
-import AdminForbiddenPage from '../pages/admin/AdminForbiddenPage'
 import AdminLoginPage from '../pages/admin/AdminLoginPage'
 import AdminOrderDetailPage from '../pages/admin/AdminOrderDetailPage'
 import AdminOrderReceiptPage from '../pages/admin/AdminOrderReceiptPage'
@@ -18,15 +17,15 @@ import AdminEmailTemplatePage from '../pages/admin/AdminEmailTemplatePage'
 import AdminProfilePage from '../pages/admin/AdminProfilePage'
 
 function AdminRoute() {
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, isAdmin } = useAuth()
   const location = useLocation()
 
   if (!isAuthenticated) {
     return <Navigate to="/admin/login" replace state={{ from: location }} />
   }
 
-  if (user?.role !== 'admin') {
-    return <AdminForbiddenPage />
+  if (!isAdmin) {
+    return <Navigate to="/" replace />
   }
 
   return <Outlet />

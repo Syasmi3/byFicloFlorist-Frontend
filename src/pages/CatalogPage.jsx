@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import CatalogProductCard from '../components/catalog/CatalogProductCard'
 import FilterSidebar from '../components/catalog/FilterSidebar'
 import Pagination from '../components/catalog/Pagination'
@@ -29,8 +29,9 @@ function SkeletonGrid() {
 }
 
 export default function CatalogPage() {
-  const { isAuthenticated } = useAuth()
-  if (!isAuthenticated) return <PublicCatalogPage />
+  const { isCustomer, isAdmin } = useAuth()
+  if (isAdmin) return <Navigate to="/admin/dashboard" replace />
+  if (!isCustomer) return <PublicCatalogPage />
   return <CustomerCatalogPage />
 }
 

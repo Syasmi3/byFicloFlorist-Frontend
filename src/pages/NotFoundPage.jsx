@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import AnnouncementBar from '../components/landing/AnnouncementBar'
+import { useAuth } from '../context/AuthContext'
 
 export default function NotFoundPage() {
+  const { isAdmin } = useAuth()
   return (
     <>
       <AnnouncementBar />
@@ -13,7 +15,7 @@ export default function NotFoundPage() {
           The page you are looking for does not exist or has moved.
         </p>
         <Link
-          to="/"
+          to={isAdmin ? '/admin/dashboard' : '/'}
           className="mt-8 inline-flex h-12 items-center rounded-xl bg-brand-gradient px-10 text-base font-bold text-white transition hover:brightness-95"
         >
           Back Home
