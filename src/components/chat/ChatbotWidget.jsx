@@ -6,12 +6,84 @@ const WELCOME_MESSAGE =
 const FAILURE_MESSAGE =
   'Maaf, pesan belum terkirim. Silakan coba lagi sebentar lagi.'
 
+const URL_PATTERN = /(https?:\/\/[^\s<>]+)/gi
+const WHATSAPP_HOSTS = new Set(['wa.me', 'whatsapp.com'])
+
+function isSafeHttpUrl(value) {
+  if (typeof value !== 'string') return false
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+function isSafeWhatsappUrl(value) {
+  if (!isSafeHttpUrl(value)) return false
+  try {
+    const hostname = new URL(value).hostname.toLowerCase()
+    return WHATSAPP_HOSTS.has(hostname) || hostname.endsWith('.whatsapp.com')
+  } catch {
+    return false
+  }
+}
+
+function splitUrlAndSuffix(raw) {
+  let url = raw
+  let suffix = ''
+  while (url.length > 0 && /[.,;:!?)]$/.test(url)) {
+    if (
+      url.endsWith(')') &&
+      (url.match(/\(/g)?.length ?? 0) >= (url.match(/\)/g)?.length ?? 0)
+    ) {
+      break
+    }
+    suffix = url.slice(-1) + suffix
+    url = url.slice(0, -1)
+  }
+  return { url, suffix }
+}
+
+function renderTextWithLinks(text, keyPrefix) {
+  return text.split(URL_PATTERN).map((segment, index) => {
+    if (!/^https?:\/\//i.test(segment)) {
+      return segment
+    }
+    const { url, suffix } = splitUrlAndSuffix(segment)
+    if (!isSafeHttpUrl(url)) {
+      return segment
+    }
+    return (
+      <Fragment key={`${keyPrefix}-link-${index}`}>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="break-all font-medium text-brand-green underline underline-offset-2 transition hover:text-raspberry"
+        >
+          {url}
+        </a>
+        {suffix}
+      </Fragment>
+    )
+  })
+}
+
 function renderInlineMarkdown(text, keyPrefix) {
   return text.split(/(\*\*.+?\*\*)/g).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return <strong key={`${keyPrefix}-${index}`}>{part.slice(2, -2)}</strong>
+      return (
+        <strong key={`${keyPrefix}-${index}`}>
+          {renderTextWithLinks(part.slice(2, -2), `${keyPrefix}-b-${index}`)}
+        </strong>
+      )
     }
-    return part
+    return (
+      <Fragment key={`${keyPrefix}-${index}`}>
+        {renderTextWithLinks(part, `${keyPrefix}-t-${index}`)}
+      </Fragment>
+    )
   })
 }
 
@@ -57,12 +129,47 @@ function renderBotMessage(text) {
   return content
 }
 
-function isSafeWhatsappUrl(value) {
-  if (typeof value !== 'string') return false
-  try {
-    return ['http:', 'https:'].includes(new URL(value).protocol)
-  } catch {
-    return false
+function extractWhatsappUrlAndCleanText(text, explicitWhatsappUrl) {
+  const validExplicit = isSafeWhatsappUrl(explicitWhatsappUrl)
+    ? explicitWhatsappUrl.trim()
+    : ''
+  let detectedFromText = ''
+
+  const cleanedLines = []
+  for (const rawLine of text.split('\n')) {
+    let removedInLine = false
+    const replaced = rawLine.replace(URL_PATTERN, (rawMatch) => {
+      const { url, suffix } = splitUrlAndSuffix(rawMatch)
+      if (!isSafeWhatsappUrl(url)) return rawMatch
+      if (!detectedFromText) detectedFromText = url
+      removedInLine = true
+      return suffix === '.' || suffix === ',' || suffix === ';' ? '' : suffix
+    })
+
+    if (!removedInLine) {
+      cleanedLines.push(rawLine)
+      continue
+    }
+
+    const cleaned = replaced
+      .replace(/\(\s*\)/g, '')
+      .replace(/\[\s*\]/g, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/\s+([.,!?;:])/g, '$1')
+      .replace(/:\s*$/g, '')
+      .trim()
+
+    if (cleaned) cleanedLines.push(cleaned)
+  }
+
+  const finalUrl = validExplicit || detectedFromText
+  if (!finalUrl) {
+    return { text, whatsappUrl: '' }
+  }
+
+  return {
+    text: cleanedLines.join('\n').replace(/\n{3,}/g, '\n\n').trim() || text,
+    whatsappUrl: finalUrl,
   }
 }
 
@@ -74,7 +181,6 @@ export default function ChatbotWidget() {
   ])
   const [quickReplies, setQuickReplies] = useState([])
   const [sessionId, setSessionId] = useState('')
-  const [whatsappUrl, setWhatsappUrl] = useState('')
   const [waiting, setWaiting] = useState(false)
   const messageListRef = useRef(null)
   const nextMessageId = useRef(1)
@@ -95,11 +201,16 @@ export default function ChatbotWidget() {
     ])
     setMessage('')
     setQuickReplies([])
-    setWhatsappUrl('')
     setWaiting(true)
 
     try {
       const result = await sendChatMessage(trimmed, sessionId)
+      const rawReply =
+        typeof result.reply === 'string' && result.reply.trim()
+          ? result.reply
+          : FAILURE_MESSAGE
+      const { text: displayText, whatsappUrl: resolvedWhatsappUrl } =
+        extractWhatsappUrlAndCleanText(rawReply, result.whatsappUrl)
       setSessionId(
         typeof result.sessionId === 'string' ? result.sessionId : sessionId
       )
@@ -108,10 +219,8 @@ export default function ChatbotWidget() {
         {
           id: nextMessageId.current++,
           sender: 'bot',
-          text:
-            typeof result.reply === 'string' && result.reply.trim()
-              ? result.reply
-              : FAILURE_MESSAGE,
+          text: displayText,
+          whatsappUrl: resolvedWhatsappUrl,
         },
       ])
       setQuickReplies(
@@ -120,9 +229,6 @@ export default function ChatbotWidget() {
               (reply) => typeof reply === 'string' && reply.trim()
             )
           : []
-      )
-      setWhatsappUrl(
-        isSafeWhatsappUrl(result.whatsappUrl) ? result.whatsappUrl : ''
       )
     } catch {
       setMessages((current) => [
@@ -189,9 +295,38 @@ export default function ChatbotWidget() {
                       : 'rounded-bl-sm border border-[#ede6d6] bg-white text-neutral-800'
                   }`}
                 >
-                  {item.sender === 'bot'
-                    ? renderBotMessage(item.text)
-                    : item.text}
+                  {item.sender === 'bot' ? (
+                    <>
+                      {renderBotMessage(item.text)}
+                      {item.whatsappUrl && (
+                        <a
+                          href={item.whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2.5 flex items-center gap-2.5 rounded-xl bg-[#1E8E49] px-3 py-2 text-white shadow-xs transition hover:bg-[#187A3E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green"
+                        >
+                          <span
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/20"
+                            aria-hidden="true"
+                          >
+                            <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current">
+                              <path d="M12.04 2C6.51 2 2.02 6.49 2.02 12.02c0 1.77.46 3.5 1.34 5.02L2 22l5.09-1.33a9.98 9.98 0 0 0 4.95 1.31h.01c5.53 0 10.02-4.49 10.02-10.02S17.57 2 12.04 2Zm5.83 14.16c-.25.7-1.44 1.34-2 1.42-.51.08-1.15.11-1.86-.12-.43-.14-.98-.32-1.69-.62-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.6.85 2.07.92 2.22.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.45.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.07 1.31 2.37 1.46.3.15.47.12.65-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.07.12.07.7-.18 1.4Z" />
+                            </svg>
+                          </span>
+                          <span className="min-w-0 flex-1 leading-tight">
+                            <span className="block text-xs font-bold">
+                              Hubungi Admin via WhatsApp
+                            </span>
+                            <span className="mt-0.5 block text-[11px] font-normal text-white/90">
+                              Klik untuk memulai percakapan
+                            </span>
+                          </span>
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    item.text
+                  )}
                 </div>
               </div>
             ))}
@@ -219,17 +354,6 @@ export default function ChatbotWidget() {
                   </button>
                 ))}
               </div>
-            )}
-
-            {whatsappUrl && (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex rounded-full bg-spring-green px-3 py-2 text-xs font-semibold text-white transition hover:brightness-95"
-              >
-                Hubungi Admin
-              </a>
             )}
           </div>
 
