@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/auth/AuthShell'
 import OtpForm from '../components/auth/OtpForm'
 import {
@@ -19,12 +19,19 @@ import { validateConfirm, validateEmail, validatePassword } from '../utils/valid
 export default function SignUpPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { login } = useAuth()
+  const { login, isAdmin, isCustomer } = useAuth()
   const [step, setStep] = useState('form') // form | otp | success
   const [form, setForm] = useState({ email: '', password: '', confirm: '' })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const rawFrom = location.state?.from
+  const fromPath = typeof rawFrom === 'string' ? rawFrom : rawFrom?.pathname ?? '/'
+  const safeFrom = fromPath.startsWith('/admin') ? '/' : (rawFrom ?? '/')
+
+  if (isAdmin) return <Navigate to="/admin/dashboard" replace />
+  if (isCustomer && step !== 'success') return <Navigate to={safeFrom} replace />
 
   const setField = (name) => (event) => {
     setForm((prev) => ({ ...prev, [name]: event.target.value }))

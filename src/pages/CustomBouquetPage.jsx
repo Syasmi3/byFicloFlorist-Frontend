@@ -28,7 +28,7 @@ async function saveDesign(design) {
 export default function CustomBouquetPage() {
   const rootRef = useRef(null)
   const navigate = useNavigate()
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, isCustomer, user } = useAuth()
   const { cartItems, addItem, removeItem } = useCart()
   const orderRef = useRef(null)
 
@@ -39,7 +39,7 @@ export default function CustomBouquetPage() {
       navigate('/signin', { state: { from: '/custom-bouquet' } })
       return
     }
-    if (user?.role === 'admin') throw new Error('Masuk dengan akun pelanggan untuk memesan buket.')
+    if (!isCustomer || user?.role === 'admin') throw new Error('Masuk dengan akun pelanggan untuk memesan buket.')
     const saved = await saveDesign(design)
     // satu pesanan hanya bisa berisi satu buket custom: ganti buket custom lama di keranjang
     cartItems.filter(({ product }) => product.designId).forEach(({ product }) => removeItem(product.id))
@@ -63,13 +63,13 @@ export default function CustomBouquetPage() {
 
   // setelah login: lanjutkan buket yang tadi mau dipesan
   useEffect(() => {
-    if (!isAuthenticated) return
+    if (!isCustomer) return
     let pending = null
     try { pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null') } catch { /* abaikan */ }
     if (!pending) return
     sessionStorage.removeItem(PENDING_KEY)
     orderRef.current(pending).catch(() => {})
-  }, [isAuthenticated])
+  }, [isCustomer])
 
   return (
     <div className="cyb" ref={rootRef}>

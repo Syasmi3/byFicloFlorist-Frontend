@@ -10,7 +10,7 @@ const COPY = {
 }
 
 export default function Hero() {
-  const { isAuthenticated } = useAuth()
+  const { isCustomer } = useAuth()
   return (
     <section
       id="home"
@@ -54,8 +54,8 @@ export default function Hero() {
           </p>
 
           <Link
-            to={isAuthenticated ? '/catalog' : '/signin'}
-            state={isAuthenticated ? undefined : { from: '/catalog' }}
+            to={isCustomer ? '/catalog' : '/signin'}
+            state={isCustomer ? undefined : { from: '/catalog' }}
             className="mt-2 inline-flex h-5 items-center rounded-md bg-brand-gradient px-4 text-[7px] font-bold text-white transition hover:brightness-95 sm:mt-8 sm:h-12 sm:rounded-xl sm:px-10 sm:text-base lg:text-lg"
           >
             {COPY.order}

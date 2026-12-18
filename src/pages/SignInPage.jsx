@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/auth/AuthShell'
 import {
   Divider,
@@ -14,10 +14,15 @@ import { FEATURES } from '../config/features'
 import { authService, GOOGLE_ERROR_MESSAGES, startGoogleAuth } from '../services/authService'
 import { validateEmail } from '../utils/validators'
 
+function safeCustomerRedirect(target) {
+  const pathname = typeof target === 'string' ? target : target?.pathname ?? '/'
+  return pathname.startsWith('/admin') ? '/' : target
+}
+
 export default function SignInPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { login } = useAuth()
+  const { login, isAdmin, isCustomer } = useAuth()
   const [form, setForm] = useState({ email: '', password: '', remember: true })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(() => {
@@ -26,7 +31,10 @@ export default function SignInPage() {
   })
   const [loading, setLoading] = useState(false)
 
-  const redirectTo = location.state?.from ?? '/'
+  const redirectTo = safeCustomerRedirect(location.state?.from ?? '/')
+
+  if (isAdmin) return <Navigate to="/admin/dashboard" replace />
+  if (isCustomer) return <Navigate to={redirectTo} replace />
 
   const setField = (name) => (event) => {
     setForm((prev) => ({ ...prev, [name]: event.target.value }))

@@ -3,8 +3,8 @@ import { useAuth } from './AuthContext'
 import { getCustomerOrders } from '../services/orderService'
 
 export function useCustomerOrders() {
-  const { user, isAuthenticated } = useAuth()
-  const userKey = isAuthenticated ? user?.id ?? user?.email?.toLowerCase() ?? '' : ''
+  const { user, isCustomer } = useAuth()
+  const userKey = isCustomer ? user?.id ?? user?.email?.toLowerCase() ?? '' : ''
   const [snapshot, setSnapshot] = useState({
     userKey: '',
     orders: [],

@@ -133,7 +133,7 @@ function LanguageToggle({ className = '', showName = false }) {
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
-  const { user, isAuthenticated, logout } = useAuth()
+  const { user, isCustomer, logout } = useAuth()
   const { itemCount } = useCart()
   const {
     notifications,
@@ -171,7 +171,7 @@ export default function Navbar() {
     setIsOpen(false)
   }, [pathname, hash])
   const getNavLinkProps = (link) =>
-    link.requiresCustomer && !isAuthenticated
+    link.requiresCustomer && !isCustomer
       ? { to: '/signin', state: { from: link.href } }
       : { to: link.href }
 
@@ -192,7 +192,7 @@ export default function Navbar() {
     navigate('/')
   }
 
-  if (isAuthenticated) {
+  if (isCustomer) {
     return (
       <header ref={headerRef} className="sticky top-0 z-50 bg-ivory">
         <nav
@@ -244,7 +244,7 @@ export default function Navbar() {
                   Profile
                 </summary>
                 <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-[#ede6d6] bg-white p-3 shadow-lg">
-                  <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || (user?.role === 'admin' ? 'Admin' : 'Pelanggan')}</p>
+                  <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || 'Pelanggan'}</p>
                   <p className="truncate text-xs text-neutral-600">{user?.email}</p>
                   <Link to="/profile" className="mt-3 block rounded-lg px-3 py-2 text-sm font-semibold text-spring-green hover:bg-sage">
                     Profil saya
@@ -391,7 +391,7 @@ export default function Navbar() {
                 />
               </summary>
               <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-xl border border-[#ede6d6] bg-white p-3 shadow-lg">
-                <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || (user?.role === 'admin' ? 'Admin' : 'Pelanggan')}</p>
+                <p className="truncate text-sm font-semibold text-neutral-800">{user?.name || 'Pelanggan'}</p>
                 <p className="truncate text-xs text-neutral-600">{user?.email}</p>
                 <Link to="/profile" className="mt-3 block rounded-lg px-3 py-2 text-sm font-semibold text-spring-green hover:bg-sage">
                   Profil saya
@@ -475,8 +475,8 @@ export default function Navbar() {
           <LanguageToggle className="hidden xl:flex" />
 
           <Link
-            to={isAuthenticated ? '/catalog' : '/signin'}
-            state={isAuthenticated ? undefined : { from: '/catalog' }}
+            to={isCustomer ? '/catalog' : '/signin'}
+            state={isCustomer ? undefined : { from: '/catalog' }}
             onClick={closeMenu}
             className="inline-flex h-10 items-center rounded-xl bg-brand-gradient px-5 text-sm font-bold text-white transition hover:brightness-95 sm:text-base"
           >
