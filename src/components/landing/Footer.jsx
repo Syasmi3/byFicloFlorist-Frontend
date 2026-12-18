@@ -8,7 +8,7 @@ const FOOTER_LINKS = [
   [
     { label: 'Home', href: '/#home' },
     { label: 'Our Catalog', href: '/#catalog' },
-    { label: 'Custom Bouquet', href: '/#create-bouquet' },
+    { label: 'Custom Bouquet', customBouquet: true },
   ],
   [
     { label: 'About Us', href: '/#about' },
@@ -107,9 +107,20 @@ function LegalDialog({ doc, onClose }) {
 }
 
 export default function Footer() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const [openKey, setOpenKey] = useState(null)
   const doc = openKey ? LEGAL_DOCS[openKey] : null
+
+  const getFooterLinkProps = (link) => {
+    if (!link.customBouquet) return { to: link.href }
+    if (!isAuthenticated) {
+      return { to: '/signin', state: { from: '/custom-bouquet' } }
+    }
+    if (user?.role === 'admin') {
+      return { to: '/admin/dashboard' }
+    }
+    return { to: '/custom-bouquet' }
+  }
 
   return (
     <footer className={`bg-ivory ${
@@ -145,11 +156,11 @@ export default function Footer() {
             {FOOTER_LINKS.map((column, index) => (
               <ul key={index} className="space-y-0">
                 {column
-                  .filter((link) => link.href)
+                  .filter((link) => link.href || link.customBouquet)
                   .map((link) => (
                     <li key={link.label}>
                       <Link
-                        to={link.href}
+                        {...getFooterLinkProps(link)}
                         className={`font-medium leading-5 text-raspberry underline-offset-4 hover:underline ${
                           isAuthenticated ? 'text-xs lg:text-sm xl:text-base' : 'text-sm sm:text-base'
                         }`}

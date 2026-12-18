@@ -13,31 +13,33 @@ function pagesToShow(current, total) {
 export default function Pagination({ page, totalPages, onChange }) {
   if (totalPages <= 1) return null
   const arrow =
-    'flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold text-neutral-800 transition hover:bg-blush disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent'
+    'flex h-8 w-8 items-center justify-center rounded-lg border border-[#EBE2D8] bg-white text-sm font-semibold text-[#4b5232] transition hover:bg-[#f5f7ea] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white'
 
   return (
-    <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-1 sm:gap-2">
-      <button type="button" className={arrow} disabled={page === 1} onClick={() => onChange(page - 1)} aria-label="Previous page">
+    <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-1.5">
+      <button type="button" className={arrow} disabled={page === 1} onClick={() => onChange(page - 1)} aria-label="Halaman sebelumnya">
         ‹
       </button>
       {pagesToShow(page, totalPages).map((item, index) =>
         item === '…' ? (
-          <span key={`gap-${index}`} className="px-1 text-neutral-500" aria-hidden="true">…</span>
+          <span key={`gap-${index}`} className="px-1 text-xs text-[#6b7355]" aria-hidden="true">…</span>
         ) : (
           <button
             key={item}
             type="button"
             onClick={() => onChange(item)}
             aria-current={item === page ? 'page' : undefined}
-            className={`h-9 min-w-9 rounded-full px-2 text-sm font-bold transition ${
-              item === page ? 'bg-raspberry text-white' : 'text-neutral-800 hover:bg-blush'
+            className={`h-8 min-w-8 rounded-lg px-2.5 text-xs font-semibold transition ${
+              item === page
+                ? 'border border-[#4A5034] bg-[#4A5034] text-white'
+                : 'border border-[#EBE2D8] bg-white text-[#4b5232] hover:bg-[#f5f7ea]'
             }`}
           >
             {item}
           </button>
         )
       )}
-      <button type="button" className={arrow} disabled={page === totalPages} onClick={() => onChange(page + 1)} aria-label="Next page">
+      <button type="button" className={arrow} disabled={page === totalPages} onClick={() => onChange(page + 1)} aria-label="Halaman berikutnya">
         ›
       </button>
     </nav>

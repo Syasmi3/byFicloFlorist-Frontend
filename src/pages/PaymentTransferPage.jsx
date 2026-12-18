@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './PaymentTransfer.css'
 
 const MAX_SIZE = 4 * 1024 * 1024
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
 
 const STEPS = [
-  'Buka m-BCA, KlikBCA, atau ATM BCA, lalu pilih Transfer ke rekening BCA.',
+  'Buka m-Banking, internet banking, atau ATM {bank}, lalu pilih Transfer ke rekening {bank}.',
   'Masukkan nomor rekening dan nominal persis {amount}.',
   'Selesaikan transfer dan simpan bukti transfer (screenshot atau foto struk).',
   'Unggah bukti pembayaran di form sebelah kanan, lalu tekan Kirim.',
@@ -86,10 +86,20 @@ export default function PaymentTransferPage({
   const [submitError, setSubmitError] = useState('')
   const inputRef = useRef(null)
 
+  const filePreviewUrl = useMemo(
+    () => (file && file.type.startsWith('image/') ? URL.createObjectURL(file) : ''),
+    [file]
+  )
+
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
+
+  useEffect(() => {
+    if (!filePreviewUrl) return undefined
+    return () => URL.revokeObjectURL(filePreviewUrl)
+  }, [filePreviewUrl])
 
   const hasDeadline = Number.isFinite(deadlineAt)
   const remaining = hasDeadline ? deadlineAt - now : null
@@ -97,9 +107,10 @@ export default function PaymentTransferPage({
   const { time, day } = hasDeadline
     ? formatDeadline(new Date(deadlineAt))
     : { time: '—', day: 'Batas pembayaran belum tersedia' }
-  const uniqueCode = String(uniqueCodeValue).padStart(3, '0')
+  const hasUniqueCode = Number.isFinite(Number(uniqueCodeValue)) && Number(uniqueCodeValue) > 0
+  const uniqueCode = hasUniqueCode ? String(uniqueCodeValue).padStart(3, '0') : ''
   const amountText = rupiah(total)
-  const amountMain = amountText.slice(0, -3)
+  const amountMain = hasUniqueCode ? amountText.slice(0, -3) : amountText
   const canSubmit = Boolean(file) && senderName.trim() && transferDate && !expired && !sending && !sent
 
   const copy = async (text, key) => {
@@ -255,7 +266,7 @@ export default function PaymentTransferPage({
                 <span className="pay-box__label">Total yang harus ditransfer</span>
                 <strong className="pay-amount">
                   {amountMain}
-                  <mark>{uniqueCode}</mark>
+                  {hasUniqueCode && <mark>{uniqueCode}</mark>}
                 </strong>
               </div>
               <button
@@ -267,17 +278,23 @@ export default function PaymentTransferPage({
               </button>
             </div>
 
-            <p className="pay-notice">
-              Transfer tepat sesuai nominal sampai 3 digit terakhir (kode unik {uniqueCode}) agar
-              pembayaran cepat diverifikasi.
-            </p>
+            {hasUniqueCode && (
+              <p className="pay-notice">
+                Transfer tepat sesuai nominal sampai 3 digit terakhir (kode unik {uniqueCode}) agar
+                pembayaran cepat diverifikasi.
+              </p>
+            )}
           </section>
 
           <section className="pay-card">
             <h2 className="pay-h2">Cara Pembayaran</h2>
             <ol className="pay-steps">
               {STEPS.map((step) => (
-                <li key={step}>{step.replace('{amount}', amountText)}</li>
+                <li key={step}>
+                  {step
+                    .replaceAll('{bank}', bankName)
+                    .replace('{amount}', amountText)}
+                </li>
               ))}
             </ol>
           </section>
@@ -330,9 +347,13 @@ export default function PaymentTransferPage({
 
           {file && (
             <div className="pay-file">
-              <span className={`pay-file__thumb ${file.type === 'application/pdf' ? 'pay-file__thumb--pdf' : ''}`}>
-                {file.type === 'application/pdf' ? 'PDF' : '✓'}
-              </span>
+              {filePreviewUrl ? (
+                <img src={filePreviewUrl} alt="" className="pay-file__thumb" />
+              ) : (
+                <span className={`pay-file__thumb ${file.type === 'application/pdf' ? 'pay-file__thumb--pdf' : ''}`}>
+                  {file.type === 'application/pdf' ? 'PDF' : '✓'}
+                </span>
+              )}
               <div className="pay-file__info">
                 <strong>{file.name}</strong>
                 <span className="pay-muted">{formatSize(file.size)} · siap dikirim</span>

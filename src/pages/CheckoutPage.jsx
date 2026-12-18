@@ -37,15 +37,15 @@ function CheckoutProgress({ activeStep }) {
   const steps = ['Detail Pesanan', 'Pembayaran', 'Selesai']
 
   return (
-    <ol aria-label="Tahap pemesanan" className="mx-auto flex w-full max-w-[760px] items-center justify-center">
+    <ol aria-label="Tahap pemesanan" className="mx-auto flex w-full max-w-[680px] items-center justify-center">
       {steps.map((label, index) => {
         const step = index + 1
         const complete = step < activeStep
         const active = step === activeStep
         return (
           <li key={label} className="flex min-w-0 flex-1 items-center last:flex-none" aria-current={active ? 'step' : undefined}>
-            <span className="flex items-center gap-3">
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-[15px] font-semibold ${
+            <span className="flex items-center gap-2 sm:gap-2.5">
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold sm:h-8 sm:w-8 sm:text-sm ${
                 complete
                   ? 'border-[#4b5232] bg-[#4b5232] text-white'
                   : active
@@ -54,14 +54,14 @@ function CheckoutProgress({ activeStep }) {
               }`}>
                 {complete ? '✓' : step}
               </span>
-              <span className={`whitespace-nowrap text-[15px] sm:text-lg ${
-                active || complete ? 'font-medium text-[#2e3222]' : 'text-[#6b7355]'
+              <span className={`whitespace-nowrap text-xs sm:text-sm ${
+                active || complete ? 'font-semibold text-[#2e3222]' : 'text-[#6b7355]'
               }`}>
                 {label}
               </span>
             </span>
             {index < steps.length - 1 && (
-              <span className={`mx-3 h-0.5 flex-1 sm:mx-5 ${
+              <span className={`mx-2 h-px flex-1 sm:mx-4 ${
                 complete ? 'bg-[#4b5232]' : 'bg-[#ebe2d8]'
               }`} />
             )}
@@ -123,7 +123,7 @@ function apiErrorMessage(error) {
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
-  const { cartItems, clearCart, updateQuantity } = useCart()
+  const { cartItems, subtotal: cartSubtotal, clearCart, updateQuantity } = useCart()
   const { user } = useAuth()
   const [checkoutInfo, setCheckoutInfo] = useState(null)
   const [infoLoading, setInfoLoading] = useState(true)
@@ -248,14 +248,42 @@ export default function CheckoutPage() {
   const setField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }))
     setErrors((current) => ({ ...current, [field]: '' }))
+    setSubmitError('')
+  }
+
+  const validateAddress = () => {
+    const nextErrors = {}
+    const name = form.customerName.trim()
+    const address = form.address.trim()
+
+    if (name.length < 2) nextErrors.customerName = 'Masukkan nama pemesan.'
+    if (!isValidPhone(form.phone)) {
+      nextErrors.phone = 'Masukkan nomor WhatsApp yang valid (8–15 angka).'
+    }
+    if (fulfillment === 'delivery' && address.length < 8) {
+      nextErrors.address = 'Masukkan alamat pengantaran yang lengkap (min. 8 karakter).'
+    }
+    if (fulfillment === 'delivery' && !effectiveCity) {
+      nextErrors.city = 'Pilih atau masukkan kecamatan / kota.'
+    }
+    if (fulfillment === 'delivery' && !/^\d{5}$/.test(form.postalCode.trim())) {
+      nextErrors.postalCode = 'Masukkan kode pos 5 digit.'
+    }
+    return nextErrors
   }
 
   const handleSaveAddress = () => {
+    const addressErrors = validateAddress()
+    if (Object.keys(addressErrors).length > 0) {
+      setErrors((current) => ({ ...current, ...addressErrors }))
+      setIsAddressEditorOpen(true)
+      return
+    }
     setSavedAddress({
       customerName: form.customerName.trim(),
       phone: form.phone.trim(),
       address: form.address.trim(),
-      city: form.city.trim(),
+      city: effectiveCity,
       zoneId: form.zoneId,
       postalCode: form.postalCode.trim(),
       addressNote: form.addressNote.trim(),
@@ -291,23 +319,8 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const nextErrors = {}
-    const name = form.customerName.trim()
-    const address = form.address.trim()
-
-    if (name.length < 2) nextErrors.customerName = 'Masukkan nama pemesan.'
-    if (!isValidPhone(form.phone)) {
-      nextErrors.phone = 'Masukkan nomor WhatsApp yang valid (8–15 angka).'
-    }
-    if (fulfillment === 'delivery' && address.length < 8) {
-      nextErrors.address = 'Masukkan alamat pengantaran yang lengkap.'
-    }
-    if (fulfillment === 'delivery' && !effectiveCity) {
-      nextErrors.city = 'Masukkan kecamatan atau kota.'
-    }
-    if (fulfillment === 'delivery' && !/^\d{5}$/.test(form.postalCode.trim())) {
-      nextErrors.postalCode = 'Masukkan kode pos 5 digit.'
-    }
+    const addressErrors = validateAddress()
+    const nextErrors = { ...addressErrors }
     if (fulfillment === 'delivery' && !form.deliveryTime) {
       nextErrors.deliveryTime = 'Pilih jam pengiriman.'
     }
@@ -320,7 +333,13 @@ export default function CheckoutPage() {
         'Tanggal tidak memenuhi batas pemesanan. Pilih tanggal yang tersedia.'
     }
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length > 0) return
+    if (Object.keys(nextErrors).length > 0) {
+      if (Object.keys(addressErrors).length > 0) {
+        setIsAddressEditorOpen(true)
+      }
+      setSubmitError(Object.values(nextErrors)[0])
+      return
+    }
 
     if (cartItems.length === 0) {
       setSubmitError('Keranjang kosong. Tambahkan produk sebelum membuat pesanan.')
@@ -436,8 +455,8 @@ export default function CheckoutPage() {
       deliverySlots={checkoutInfo.deliverySlots ?? []}
       cutoffHour={checkoutInfo.cutoffHour}
       arrangementFee={currentPreview?.arrangementFee ?? checkoutInfo.assemblyFee ?? 0}
-      bankName={STORE_CONFIG.bank.name}
-      subtotal={previewData?.subtotal}
+      bankName={checkoutInfo?.bankName || STORE_CONFIG.bank.name}
+      subtotal={currentPreview?.subtotal ?? cartSubtotal}
       previewUniqueCode={previewUniqueCode}
       previewTotal={previewTotal}
       previewLoading={previewLoading}

@@ -57,26 +57,26 @@ export default function ProductReviews({ productId, preview }) {
 
   return (
     <section id="reviews" aria-labelledby="reviews-heading" className="mt-14 scroll-mt-24">
-      <h2 id="reviews-heading" className="font-display text-3xl font-bold italic text-[#4b5232] sm:text-4xl">
+      <h2 id="reviews-heading" className="font-display text-2xl font-bold italic text-[#4A5034] sm:text-3xl">
         Ulasan Pelanggan
       </h2>
       {summary.count === 0 ? (
-        <p className="mt-4 rounded-3xl border border-[#ebe2d8] bg-white px-8 py-6 text-base text-[#6b7355]">
+        <p className="mt-4 rounded-2xl border border-[#ebe2d8] bg-white px-5 py-5 text-xs text-[#6b7355] sm:px-7 sm:py-6 sm:text-sm">
           Belum ada ulasan untuk produk ini. Ulasan bisa ditulis pembeli setelah pesanannya selesai.
         </p>
       ) : (
-        <div className="mt-6 grid items-start gap-6 md:grid-cols-[430px_minmax(0,1fr)] md:gap-9">
-          <div className="rounded-3xl border border-[#ebe2d8] bg-white px-8 py-7">
-            <p className="font-display text-7xl font-bold leading-none text-[#4b5232]">{summary.average}</p>
-            <p className="mt-3 text-lg">
+        <div className="mt-5 grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-7">
+          <div className="rounded-2xl border border-[#ebe2d8] bg-white px-6 py-6 sm:px-7 sm:py-7">
+            <p className="font-display text-5xl font-bold leading-none text-[#4A5034] sm:text-6xl">{summary.average}</p>
+            <p className="mt-2.5 text-sm sm:text-base">
               <span className="tracking-[2px] text-[#e9a629]" aria-hidden="true">{stars(summary.average)}</span>
-              <span className="ml-2 text-[#6b7355]">dari {summary.count} ulasan</span>
+              <span className="ml-2 text-xs text-[#6b7355] sm:text-sm">dari {summary.count} ulasan</span>
             </p>
-            <ul className="mt-5 space-y-3">
+            <ul className="mt-5 space-y-2.5">
               {[5, 4, 3, 2, 1].map((n) => {
                 const count = summary.distribution?.[n] ?? 0
                 return (
-                  <li key={n} className="flex items-center gap-4 text-[15px] text-[#6b7355]">
+                  <li key={n} className="flex items-center gap-3 text-xs text-[#6b7355] sm:text-sm">
                     <span className="w-3">{n}</span>
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ebe2d8]">
                       <span className="block h-full rounded-full bg-[#e9a629]" style={{ width: `${summary.count ? (count / summary.count) * 100 : 0}%` }} />
@@ -87,24 +87,24 @@ export default function ProductReviews({ productId, preview }) {
               })}
             </ul>
           </div>
-          <ul className="divide-y divide-[#ebe2d8] rounded-3xl border border-[#ebe2d8] bg-white px-8">
+          <ul className="divide-y divide-[#f1ece4] rounded-2xl border border-[#ebe2d8] bg-white px-5 sm:px-7">
             {items.map((review, i) => (
-              <li key={review.id} className="flex gap-5 py-7">
-                <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold text-white" style={{ backgroundColor: AVATAR_COLORS[i % AVATAR_COLORS.length] }}>
+              <li key={review.id} className="flex gap-3.5 py-5 sm:gap-4 sm:py-6">
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white sm:h-11 sm:w-11 sm:text-base" style={{ backgroundColor: AVATAR_COLORS[i % AVATAR_COLORS.length] }}>
                   {(review.name ?? '?').trim().charAt(0).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-4">
                     <div>
-                      <p className="text-[17px] font-bold text-[#2e3222]">{review.name}</p>
-                      <p className="mt-1 text-sm text-[#e9a629]">
+                      <p className="text-sm font-bold text-[#2e3222] sm:text-base">{review.name}</p>
+                      <p className="mt-0.5 text-xs text-[#e9a629]">
                         {stars(review.rating)}
                         <span className="text-[#6b7355]">{[review.variantLabel, review.color].filter(Boolean).map((x) => ` · ${x}`).join('')}</span>
                       </p>
                     </div>
-                    <time className="shrink-0 text-sm text-[#6b7355]">{review.date ?? formatDate(review.createdAt)}</time>
+                    <time className="shrink-0 text-xs text-[#8a8580]">{review.date ?? formatDate(review.createdAt)}</time>
                   </div>
-                  {review.comment && <p className="mt-3 text-[17px] leading-7 text-[#2e3222]">{review.comment}</p>}
+                  {review.comment && <p className="mt-2 text-xs leading-6 text-[#4b5232] sm:text-sm">{review.comment}</p>}
                 </div>
               </li>
             ))}
@@ -113,7 +113,7 @@ export default function ProductReviews({ productId, preview }) {
       )}
 
       {data?.canReview && (
-        <form onSubmit={submit} className="mt-6 rounded-3xl border border-[#ebe2d8] bg-white px-8 py-6">
+        <form onSubmit={submit} className="mt-6 rounded-2xl border border-[#ebe2d8] bg-white px-5 py-5 sm:px-7 sm:py-6">
           <p className="text-[17px] font-semibold text-[#2e3222]">Tulis ulasanmu</p>
           <div className="mt-3 flex gap-1" role="radiogroup" aria-label="Rating">
             {[1, 2, 3, 4, 5].map((n) => (

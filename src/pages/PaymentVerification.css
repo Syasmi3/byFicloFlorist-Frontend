@@ -1,13 +1,13 @@
 .verify-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr);
   align-items: start;
-  gap: 28px;
+  gap: 24px;
 }
 
 .verify-card {
   border: 1px solid var(--pay-line);
-  border-radius: 24px;
+  border-radius: 20px;
   background: #fff;
 }
 
@@ -15,30 +15,30 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40px 32px 32px;
+  padding: 36px 32px 32px;
   text-align: center;
 }
 
 .verify-check {
   display: grid;
-  width: 76px;
-  height: 76px;
+  width: 68px;
+  height: 68px;
   place-items: center;
-  border: 10px solid #eef3e5;
+  border: 8px solid #eef3e5;
   border-radius: 50%;
   background: #91a95d;
   color: #fff;
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 700;
 }
 
 .verify-title {
-  margin: 12px 0 8px;
+  margin: 14px 0 10px;
   color: var(--pay-olive);
   font-family: var(--pay-serif);
-  font-size: clamp(24px, 3vw, 36px);
+  font-size: clamp(24px, 3vw, 34px);
   font-style: italic;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -47,23 +47,24 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 8px 16px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: #fff2dd;
   color: #8a5a12;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .verify-status span {
   color: #e6a233;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .verify-description {
-  max-width: 520px;
-  margin: 18px 0 24px;
+  max-width: 500px;
+  margin: 16px 0 24px;
   color: var(--pay-muted);
+  font-size: 13.5px;
   line-height: 1.6;
 }
 
@@ -93,7 +94,7 @@
   left: -50%;
   z-index: 0;
   width: 100%;
-  height: 2px;
+  height: 1.5px;
   background: var(--pay-line);
   content: '';
 }
@@ -128,6 +129,7 @@
 
 .verify-timeline li.is-current {
   color: var(--pay-rose);
+  font-weight: 600;
 }
 
 .verify-timeline li.is-current > span {
@@ -137,19 +139,19 @@
 }
 
 .verify-timeline small {
-  max-width: 100px;
-  font-size: 12px;
+  max-width: 96px;
+  font-size: 11px;
   line-height: 1.35;
 }
 
 .verify-note {
   width: 100%;
   margin: 0 0 22px;
-  padding: 14px 18px;
-  border-radius: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
   background: var(--pay-olive-soft);
   color: var(--pay-muted);
-  font-size: 14px;
+  font-size: 13px;
   text-align: left;
 }
 
@@ -163,15 +165,16 @@
 .verify-primary,
 .verify-secondary {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 42px;
   align-items: center;
   justify-content: center;
   padding: 0 20px;
   border: 1px solid var(--pay-olive);
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 700;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
+  transition: filter 150ms ease, background-color 150ms ease;
 }
 
 .verify-primary {
@@ -180,31 +183,40 @@
   color: #fff;
 }
 
+.verify-primary:hover {
+  filter: brightness(0.95);
+}
+
 .verify-secondary {
   color: var(--pay-olive);
+  background: #fff;
+}
+
+.verify-secondary:hover {
+  background: #f5f7ea;
 }
 
 .verify-summary {
-  padding: 28px;
+  padding: 24px 26px;
 }
 
 .verify-order-head {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 16px;
+  padding-bottom: 14px;
   border-bottom: 1px dashed var(--pay-line);
 }
 
 .verify-order-head > div,
 .verify-created {
   display: grid;
-  gap: 4px;
+  gap: 3px;
 }
 
 .verify-order-head span,
 .verify-order-head strong {
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .verify-order-head span {
@@ -213,6 +225,7 @@
 
 .verify-order-head strong {
   color: var(--pay-text);
+  font-size: 13px;
 }
 
 .verify-created {
@@ -230,15 +243,15 @@
 .verify-product img,
 .verify-product-placeholder {
   display: grid;
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #f8e8ec;
   object-fit: cover;
   color: var(--pay-rose);
-  font-size: 32px;
+  font-size: 28px;
 }
 
 .verify-product > div {
@@ -248,19 +261,19 @@
 .verify-product strong {
   color: var(--pay-olive);
   font-family: var(--pay-serif);
-  font-size: 16px;
+  font-size: 15px;
   font-style: italic;
 }
 
 .verify-product p {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   color: var(--pay-muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .verify-details {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   margin: 16px 0;
 }
 
@@ -285,15 +298,17 @@
   color: var(--pay-text);
   font-weight: 600;
   text-align: right;
+  word-break: break-word;
 }
 
 .verify-total {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  padding-top: 16px;
+  padding-top: 14px;
   border-top: 1px dashed var(--pay-line);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -311,7 +326,7 @@
 
 @media (max-width: 600px) {
   .verify-success {
-    padding: 28px 18px 22px;
+    padding: 24px 16px 20px;
   }
 
   .verify-summary {
