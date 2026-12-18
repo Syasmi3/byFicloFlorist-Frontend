@@ -3,9 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import CatalogProductCard from '../components/catalog/CatalogProductCard'
 import FilterSidebar from '../components/catalog/FilterSidebar'
 import Pagination from '../components/catalog/Pagination'
+import { useAuth } from '../context/AuthContext'
 import { CATALOG_CATEGORIES } from '../data/catalog'
 import { SORT_OPTIONS } from '../data/allProducts'
 import { EMPTY_QUERY, PAGE_SIZE, getProducts } from '../services/productService'
+import PublicCatalogPage from './PublicCatalogPage'
 
 const CATEGORY_TABS = [
   { key: 'all', label: 'Semua' },
@@ -27,6 +29,12 @@ function SkeletonGrid() {
 }
 
 export default function CatalogPage() {
+  const { isAuthenticated } = useAuth()
+  if (!isAuthenticated) return <PublicCatalogPage />
+  return <CustomerCatalogPage />
+}
+
+function CustomerCatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const rawCategory = searchParams.get('category')
   const urlCategory = VALID_CATEGORY_KEYS.has(rawCategory) ? rawCategory : 'all'
