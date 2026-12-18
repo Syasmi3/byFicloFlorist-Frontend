@@ -78,23 +78,24 @@ export default function PaymentPage() {
   }
 
   if (loading) {
-    return <p className="mx-auto max-w-[1188px] px-4 py-8 text-sm text-neutral-600" role="status">Memuat pembayaran...</p>
+    return <p className="mx-auto max-w-[1280px] px-4 py-8 text-sm text-neutral-600 md:px-12 xl:px-[70px]" role="status">Memuat pembayaran...</p>
   }
   if (error || !order) {
     return (
-      <p className="mx-auto max-w-[1188px] rounded-xl border border-raspberry/30 bg-white px-4 py-3 text-sm text-raspberry" role="alert">
+      <p className="mx-auto max-w-[1280px] rounded-xl border border-raspberry/30 bg-white px-4 py-3 text-sm text-raspberry md:px-12 xl:px-[70px]" role="alert">
         {error || 'Pesanan tidak ditemukan.'}
       </p>
     )
   }
 
+  const bank = order.paymentInstructions ?? {}
+  const bankName = bank.bankName || STORE_CONFIG.bank.name
+
   if (isAwaitingVerification(order)) {
-    return <PaymentVerificationPage order={order} bankName={STORE_CONFIG.bank.name} />
+    return <PaymentVerificationPage order={order} bankName={bankName} />
   }
 
   // rekening tujuan diambil dari Pengaturan admin lewat backend; config lokal hanya cadangan
-  const bank = order.paymentInstructions ?? {}
-  const bankName = bank.bankName || STORE_CONFIG.bank.name
   const accountNumber = String(bank.accountNumber || STORE_CONFIG.bank.accountNumber).replace(/\s+/g, '').replace(
     /^(\d{3})(\d{3})(\d+)$/,
     '$1 $2 $3'

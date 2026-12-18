@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { resolveImage } from '../services/productService'
 import { formatRupiah } from '../utils/format'
 import './PaymentVerification.css'
 import './PaymentTransfer.css'
@@ -22,7 +23,9 @@ function formatCreatedAt(value) {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: 'Asia/Jakarta',
-  }).format(date)} WIB`
+  })
+    .format(date)
+    .replace('.', ':')} WIB`
 }
 
 function formatDeliveryDate(value) {
@@ -40,10 +43,18 @@ export default function PaymentVerificationPage({ order, bankName = 'BCA' }) {
   const products = order.items.filter((item) => item.type !== 'addon')
   const addons = order.items.filter((item) => item.type === 'addon')
   const product = products[0] ?? order.items[0]
+  const productImage = product ? resolveImage(product.image) || product.image : ''
   const deliveryStatus = order.fulfillment === 'delivery' ? 'Dikirim' : 'Ambil sendiri'
-  const address = order.fulfillment === 'delivery'
-    ? order.city ?? order.address?.split(', ').filter((part) => !/^\d{5}$/.test(part)).slice(-1)[0]
-    : 'Lokasi dikonfirmasi admin'
+  const address =
+    order.fulfillment === 'delivery'
+      ? order.city ||
+        order.address
+          ?.split(', ')
+          .filter((part) => !/^\d{5}$/.test(part))
+          .slice(-1)[0] ||
+        order.address ||
+        '—'
+      : 'Lokasi dikonfirmasi admin'
   const transferMethod = `Transfer ${bankName}`
 
   return (
@@ -73,8 +84,8 @@ export default function PaymentVerificationPage({ order, bankName = 'BCA' }) {
           </p>
           <p className="verify-description">
             Terima kasih, {order.paymentSenderName || order.customerName}. Admin akan mencocokkan
-            bukti transfermu dengan mutasi rekening {bankName}. Kami akan memberi
-            kabar setelah pembayaran terverifikasi.
+            buktimu dengan mutasi rekening {bankName}. Kamu akan dapat notifikasi di web dan email
+            setelah pembayaran terverifikasi.
           </p>
 
           <ol className="verify-timeline" aria-label="Status pesanan">
@@ -95,7 +106,7 @@ export default function PaymentVerificationPage({ order, bankName = 'BCA' }) {
           </ol>
 
           <p className="verify-note">
-            Struk digital akan tersedia di halaman Pesanan Saya setelah pembayaran diverifikasi.
+            Struk digital akan tersedia di halaman My Orders setelah pembayaran terverifikasi.
           </p>
           <div className="verify-actions">
             <Link to="/orders" className="verify-primary">
@@ -121,8 +132,8 @@ export default function PaymentVerificationPage({ order, bankName = 'BCA' }) {
 
           {product && (
             <div className="verify-product">
-              {product.image ? (
-                <img src={product.image} alt="" />
+              {productImage ? (
+                <img src={productImage} alt="" />
               ) : (
                 <span className="verify-product-placeholder" aria-hidden="true">✿</span>
               )}

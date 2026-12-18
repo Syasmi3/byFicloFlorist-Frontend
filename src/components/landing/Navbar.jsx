@@ -25,7 +25,7 @@ const NAV_LINKS = [
 const CUSTOMER_NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'My Cart', to: '/cart' },
-  { label: 'My Orders', to: '/orders' },
+  { label: 'My Orders', to: '/catalog' },
   { label: 'Custome Bouquet', to: '/custom-bouquet' },
 ]
 
@@ -215,7 +215,11 @@ export default function Navbar() {
                   : link.label === 'My Cart'
                     ? pathname === '/cart'
                     : link.label === 'My Orders'
-                      ? pathname.startsWith('/orders')
+                      ? pathname.startsWith('/catalog') ||
+                        pathname.startsWith('/checkout') ||
+                        pathname.startsWith('/payment') ||
+                        pathname.startsWith('/orders') ||
+                        pathname.startsWith('/my-orders')
                       : link.label === 'Custome Bouquet'
                         ? pathname === '/custom-bouquet'
                         : false

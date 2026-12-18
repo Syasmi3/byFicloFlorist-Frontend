@@ -36,6 +36,7 @@ export const EMPTY_QUERY = {
   occasion: [],
   color: [],
   recipient: [],
+  size: [],
   availability: [],
   sort: 'default',
   page: 1,
@@ -117,12 +118,21 @@ async function getApiProducts(query) {
   FILTER_GROUPS.forEach((group) => {
     if (query[group.key].length) params[group.key] = query[group.key].join(',')
   })
+  if (Array.isArray(query.size) && query.size.length) {
+    params.size = query.size.join(',')
+  }
   try {
     const { data } = await api.get('/products', { params })
     const result = data.data
+    let items = result.items.map((item) => ({ ...item, image: resolveImage(item.image) }))
+    if (query.sort === 'default') {
+      const isBest = (item) =>
+        Boolean(item?.bestSeller ?? item?.isBestSeller ?? item?.best_seller)
+      items = [...items].sort((a, b) => Number(isBest(b)) - Number(isBest(a)))
+    }
     return {
       ...result,
-      items: result.items.map((item) => ({ ...item, image: resolveImage(item.image) })),
+      items,
     }
   } catch (error) {
     throw toApiError(error)
